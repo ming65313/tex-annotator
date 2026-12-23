@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="paper">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="brand.png">
+  <title>TeX Annotator — 文档阅读与审阅工作台</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="/liquid-glass.css" />
+  <link rel="stylesheet" href="/desktop.css" />
+  <link rel="stylesheet" href="/review.css" />
+  <script src="/vendor/katex/katex.min.js"></script>
+  <link rel="stylesheet" href="/update.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Floating Liquid Glass Top Bar (Unified Custom Titlebar) -->
+    <header class="topbar lg-drag-bar">
+      <div class="topbar-left">
+        <button id="btn-home-lib" class="icon-btn top-icon" title="打开项目库主页" aria-label="打开项目库主页">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h3A2.5 2.5 0 0 1 12 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-3A2.5 2.5 0 0 1 4 17.5Z"></path>
+            <path d="M12 7.5h5.5A2.5 2.5 0 0 1 20 10v7.5a2.5 2.5 0 0 1-2.5 2.5H12"></path>
+          </svg>
+        </button>
+        <div class="brand">
+          <img class="brand-mark" src="brand.png" alt="TeX">
+          <span class="brand-name">Annotator</span>
+        </div>
+        <div class="divider-v"></div>
+        <div class="file-crumb">
+          <span id="current-file-title" class="current-file-title">未打开文件</span>
+          <span class="source-dirty-dot" hidden title="尚未保存">●</span>
+          <span class="source-cursor-pos">行 1, 列 1</span>
+          <span id="project-info-badge" class="project-badge"></span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button class="btn btn-sm btn-ghost" id="save-file" data-act="save" title="保存 (Ctrl+S)" aria-keyshortcuts="Control+S" disabled>
+          <svg class="disk" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 3v6h8V3M7 21v-8h10v8"/></svg>
+          <svg class="tick" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg>
+          <span>保存</span>
+        </button>
+        <div class="undo-group">
+          <button id="btn-undo" class="btn btn-sm btn-ghost" disabled title="撤回 (Ctrl+Z)" aria-label="撤回"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 3 11l6 6M3 11h11a7 7 0 0 1 7 7"/></svg><span>撤回</span></button>
+          <button id="btn-redo" class="btn btn-sm btn-ghost" disabled title="重做 (Ctrl+Y)" aria-label="重做"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5 6 6-6 6M21 11H10a7 7 0 0 0-7 7"/></svg><span>重做</span></button>
+        </div>
+        <button id="btn-find" class="btn btn-sm btn-ghost" title="查找与替换，打开时自动读取剪贴板 (Ctrl+F / Ctrl+H)">🔍 查找</button>
+        <button id="btn-compile" class="btn btn-sm btn-ghost" title="编译当前 LaTeX 文件或清除辅助文件">▶ 编译</button>
+        <button id="pdf-link" class="btn btn-sm btn-ghost" title="打开 PDF Annotator 并定位到源码光标行">PDF ↗</button>
+        <button id="btn-snapshots" class="btn btn-sm btn-ghost" title="保存、比较或恢复项目版本">
+          版本历史<span id="snap-count-badge" class="snap-count-badge" hidden>0</span>
+        </button>
+        <div class="seg-group" id="view-mode-group" title="切换左侧视图模式">
+          <button class="seg-btn active" data-mode="render" title="渲染阅读视图">阅读</button>
+          <button class="seg-btn" data-mode="source" title="纯源码编辑视图">编辑</button>
+          <button class="seg-btn" data-mode="split" title="双栏联动（渲染预览 + 源码编辑）">双栏</button>
+        </div>
+        <button id="btn-ai-guide" class="btn btn-sm btn-primary" title="复制当前文件的 AI 审读指令">✦ AI 审读</button>
+        <button id="preferences" class="btn btn-sm btn-ghost" title="设置与更新 (Ctrl+,)" aria-label="设置"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 2 2 0 0 1 1.5-3.3h2A3 3 0 0 0 21 11a9 9 0 0 0-9-8ZM7.5 11h.1M10 7.5h.1M15 8h.1"/></svg><span class="prefs-text">设置</span></button>
+      </div>
+      <div class="topbar-win">
+        <span class="win-sep" aria-hidden="true"></span>
+        <div class="win-controls" role="group" aria-label="窗口控制">
+          <button type="button" id="win-min" class="win-btn" title="最小化" aria-label="最小化">
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2 6h8"/></svg>
+          </button>
+          <button type="button" id="win-max" class="win-btn" title="最大化 / 还原" aria-label="最大化">
+            <svg class="icon-max" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="1.8"/></svg>
+            <svg class="icon-restore" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><rect x="1.8" y="3.6" width="6.6" height="6.6" rx="1.5"/><path d="M3.8 3.6V2.9A1.1 1.1 0 0 1 4.9 1.8h4.2a1.1 1.1 0 0 1 1.1 1.1v4.2a1.1 1.1 0 0 1-1.1 1.1h-.7"/></svg>
+          </button>
+          <button type="button" id="win-close" class="win-btn win-close" title="关闭" aria-label="关闭">
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 3-Island Spatial Liquid Glass Workbench -->
+    <div class="workbench">
+      <!-- Left Collapsible Glass Island: Files + Outline -->
+      <aside id="nav-sidebar" class="nav-sidebar">
+        <div class="nav-ws-bar">
+          <span id="ws-path-label" class="ws-path" title=""></span>
+          <button id="btn-change-ws" class="btn btn-xs btn-ghost" title="在资源管理器中打开当前项目文件夹">项目位置</button>
+        </div>
+        <div class="nav-tabs-bar">
+          <div class="seg-group full-width" id="nav-tabs">
+            <button class="seg-btn active" data-nav-tab="files">项目文件</button>
+            <button class="seg-btn" data-nav-tab="outline">文章大纲</button>
+          </div>
+        </div>
+        <div id="nav-content" class="nav-content"></div>
+      </aside>
+
+      <div class="split-handle lg-side-divider side-left" id="nav-divider" role="separator" tabindex="0" aria-label="调整文件与大纲栏宽度" aria-orientation="vertical" title="拖动调整宽度 · 双击恢复">
+        <button type="button" id="btn-toggle-nav" class="lg-edge-toggle" title="收起左侧文件与大纲栏" aria-label="收起或展开左侧文件与大纲栏" aria-expanded="true">
+          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>
+        </button>
+      </div>
+
+      <!-- Center Glass Stage: TeX Reader & Source Editor -->
+      <main id="left-pane" class="left-pane" data-mode="render">
+        <div id="reader-scroll" class="reader-scroll">
+          <article id="reader-content" class="reader-paper">
+            <div class="welcome-state">
+              <h2>欢迎使用 TeX Annotator</h2>
+              <p>请从左侧文件树选择一个 <code>.tex</code> 文件开始阅读与审阅。</p>
+            </div>
+          </article>
+        </div>
+        <div id="pane-divider" role="separator" tabindex="0" aria-label="调整阅读区与源码区宽度" aria-orientation="vertical" aria-valuenow="50" title="拖动调整双栏宽度，双击恢复等宽"></div>
+        <div id="source-host" class="source-host"></div>
+      </main>
+
+      <!-- Resizable Liquid Handle with Edge Collapse Trigger -->
+      <div id="split-handle" class="split-handle lg-side-divider side-right" role="separator" tabindex="0" aria-orientation="vertical" aria-label="调整审阅栏宽度" title="拖动调整审阅栏宽度 · 双击恢复">
+        <button type="button" id="btn-toggle-ann" class="lg-edge-toggle" title="收起右侧审阅栏 (Alt+A)" aria-label="收起或展开右侧审阅栏" aria-expanded="true">
+          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg>
+          <span id="ann-ear-badge" class="lg-ear-badge" hidden>0</span>
+        </button>
+      </div>
+
+      <!-- Right Glass Island: AI Review & Annotations Panel -->
+      <aside id="right-pane" class="right-pane"></aside>
+    </div>
+  </div>
+
+  <!-- Floating Popovers & Overlays -->
+  <div id="selection-popover" class="selection-popover" hidden></div>
+  <div id="ref-tooltip" class="ref-tooltip" hidden></div>
+  <dialog id="settings">
+    <form method="dialog">
+      <h2>设置</h2>
+      <div class="settings-section-title">界面主题</div>
+      <div id="theme-cards" class="lg-theme-cards" role="radiogroup" aria-label="液态玻璃主题预览"></div>
+      <label>正文字号
+        <input type="range" min="14" max="26" id="paper-font">
+        <output id="font-value"></output>
+      </label>
+      <div id="font-sample">
+        <div lang="zh-CN">祝你好运 · 学术排版预览</div>
+        <div lang="en">Optical Clarity &amp; Liquid Glass</div>
+      </div>
+      <button type="button" class="update-open">检查更新 · <span data-version></span></button>
+      <button class="btn btn-primary" autofocus>完成</button>
+    </form>
+  </dialog>
+  <div id="modal-root"></div>
+  <div id="toast-host" class="toast-host"></div>
+
+  <script type="module" src="/js/app.js"></script>
+  <script src="/liquid-glass.js"></script>
+  <script src="/update.js"></script>
+</body>
+</html>

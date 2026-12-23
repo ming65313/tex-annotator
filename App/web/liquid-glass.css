@@ -1,0 +1,934 @@
+/* ==========================================================================
+   Apple Liquid Glass Optical Design System — Ultra-Fast 120fps Compositor Edition
+   - Zero continuous background animations
+   - Zero backdrop-filter on scrollable/layout containers (simulated via multi-stop
+     optical translucent gradients + Fresnel specular rim highlights)
+   - Real backdrop-filter reserved strictly for small floating HUDs (#find-bar,
+     #ref-tooltip, .toast) so scrolling, typing & resizing run at <0.4ms/frame.
+   ========================================================================== */
+
+[hidden] {
+  display: none !important;
+}
+
+:root,
+html[data-theme="paper"] {
+  /* Atmospheric Canvas — Warm Sunlit Champagne & Celadon */
+  --lg-canvas-base: #f3ede1;
+  --lg-canvas-mesh:
+    radial-gradient(55% 50% at 12% 14%, rgba(25, 154, 130, 0.17), transparent 70%),
+    radial-gradient(50% 48% at 88% 12%, rgba(244, 179, 88, 0.19), transparent 70%),
+    radial-gradient(58% 54% at 80% 88%, rgba(114, 158, 236, 0.13), transparent 72%),
+    radial-gradient(48% 48% at 18% 86%, rgba(235, 140, 118, 0.12), transparent 70%),
+    #f3ede1;
+
+  /* High-Clarity Optical Glass Surfaces (Opaque enough for 0-blur 120fps compositing,
+     translucent enough to let the ambient aurora tint shine naturally through!) */
+  --lg-glass-chrome: linear-gradient(
+    145deg,
+    rgba(255, 253, 249, 0.86) 0%,
+    rgba(250, 245, 236, 0.78) 55%,
+    rgba(255, 252, 246, 0.84) 100%
+  );
+  --lg-glass-panel: linear-gradient(
+    160deg,
+    rgba(255, 253, 249, 0.84) 0%,
+    rgba(249, 244, 234, 0.74) 55%,
+    rgba(254, 250, 243, 0.82) 100%
+  );
+  --lg-glass-card: linear-gradient(
+    145deg,
+    rgba(255, 255, 252, 0.86) 0%,
+    rgba(252, 248, 240, 0.74) 100%
+  );
+  --lg-glass-card-hover: linear-gradient(
+    145deg,
+    rgba(255, 255, 254, 0.96) 0%,
+    rgba(253, 250, 243, 0.88) 100%
+  );
+  --lg-glass-hud: linear-gradient(
+    145deg,
+    rgba(255, 254, 250, 0.94) 0%,
+    rgba(249, 244, 235, 0.90) 100%
+  );
+  --lg-glass-well: rgba(224, 215, 198, 0.42);
+  --lg-glass-input: rgba(255, 254, 250, 0.88);
+  --lg-paper-sheet: #fffcf6;
+  --lg-paper-stage: #f8f3e8;
+  --lg-editor-sheet: #fbf7ee;
+  --lg-glass-editor: linear-gradient(
+    158deg,
+    rgba(255, 253, 248, 0.88) 0%,
+    rgba(250, 245, 235, 0.78) 54%,
+    rgba(254, 250, 242, 0.85) 100%
+  );
+  --lg-glass-gutter: rgba(226, 217, 200, 0.30);
+  --lg-thm-fill: #f9f4e9;
+
+  /* Specular Fresnel Rim & Clean Lightweight Shadows */
+  --lg-rim-top: rgba(255, 255, 255, 0.95);
+  --lg-rim-bottom: rgba(255, 255, 255, 0.40);
+  --lg-hairline: rgba(118, 106, 84, 0.16);
+  --lg-hairline-strong: rgba(108, 96, 74, 0.26);
+
+  --lg-shadow-island:
+    0 6px 20px -6px rgba(48, 40, 24, 0.08),
+    0 1px 3px rgba(48, 40, 24, 0.04),
+    inset 0 1px 0 var(--lg-rim-top);
+
+  --lg-shadow-card:
+    0 2px 8px -2px rgba(48, 40, 24, 0.06),
+    inset 0 1px 0 var(--lg-rim-top);
+
+  --lg-shadow-card-hover:
+    0 8px 20px -6px rgba(36, 52, 46, 0.12),
+    inset 0 1px 0 #ffffff;
+
+  --lg-shadow-hud:
+    0 20px 50px -12px rgba(32, 28, 18, 0.22),
+    0 4px 14px -2px rgba(32, 28, 18, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+
+  --lg-shadow-pill:
+    0 2px 6px -1px rgba(36, 32, 22, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+
+  /* Liquid Jewel Accent — Deep Celadon Jade */
+  --lg-accent: #137a68;
+  --lg-accent-2: #1ea089;
+  --lg-accent-ink: #0d5c4e;
+  --lg-accent-tint: rgba(19, 122, 104, 0.13);
+  --lg-accent-glow: rgba(19, 122, 104, 0.30);
+  --lg-jewel-grad: linear-gradient(140deg, #1ca18a 0%, #137a68 55%, #0e6354 100%);
+  --lg-ai-grad: linear-gradient(135deg, #0f8a75 0%, #1677b5 52%, #6d5ce7 100%);
+
+  --lg-ink: #23211c;
+  --lg-ink-secondary: #5c574d;
+  --lg-ink-tertiary: #888173;
+  --lg-scrollbar-thumb: rgba(120, 110, 92, 0.34);
+  --lg-backdrop-scrim: rgba(28, 25, 18, 0.34);
+}
+
+html[data-theme="light"] {
+  /* Atmospheric Canvas — Glacier Sky & Prismatic Pearl */
+  --lg-canvas-base: #eaf2fc;
+  --lg-canvas-mesh:
+    radial-gradient(55% 50% at 12% 14%, rgba(0, 122, 255, 0.17), transparent 70%),
+    radial-gradient(50% 48% at 88% 14%, rgba(45, 212, 191, 0.16), transparent 70%),
+    radial-gradient(58% 54% at 80% 88%, rgba(139, 118, 255, 0.15), transparent 72%),
+    radial-gradient(48% 48% at 18% 84%, rgba(96, 185, 255, 0.15), transparent 70%),
+    #eaf2fc;
+
+  --lg-glass-chrome: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(246, 250, 255, 0.76) 55%,
+    rgba(255, 255, 255, 0.84) 100%
+  );
+  --lg-glass-panel: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.84) 0%,
+    rgba(244, 249, 255, 0.72) 55%,
+    rgba(252, 254, 255, 0.80) 100%
+  );
+  --lg-glass-card: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(247, 251, 255, 0.74) 100%
+  );
+  --lg-glass-card-hover: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.97) 0%,
+    rgba(250, 253, 255, 0.90) 100%
+  );
+  --lg-glass-hud: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(246, 250, 255, 0.90) 100%
+  );
+  --lg-glass-well: rgba(206, 220, 240, 0.42);
+  --lg-glass-input: rgba(255, 255, 255, 0.88);
+  --lg-paper-sheet: #ffffff;
+  --lg-paper-stage: #f3f7fd;
+  --lg-editor-sheet: #f8fbff;
+  --lg-glass-editor: linear-gradient(
+    158deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(244, 249, 255, 0.74) 54%,
+    rgba(252, 254, 255, 0.82) 100%
+  );
+  --lg-glass-gutter: rgba(212, 226, 246, 0.32);
+  --lg-thm-fill: #f5f9ff;
+
+  --lg-rim-top: #ffffff;
+  --lg-rim-bottom: rgba(255, 255, 255, 0.45);
+  --lg-hairline: rgba(88, 118, 162, 0.15);
+  --lg-hairline-strong: rgba(74, 106, 154, 0.25);
+
+  --lg-shadow-island:
+    0 6px 20px -6px rgba(22, 48, 88, 0.08),
+    0 1px 3px rgba(22, 48, 88, 0.04),
+    inset 0 1px 0 var(--lg-rim-top);
+
+  --lg-shadow-card:
+    0 2px 8px -2px rgba(22, 48, 88, 0.06),
+    inset 0 1px 0 var(--lg-rim-top);
+
+  --lg-shadow-card-hover:
+    0 8px 20px -6px rgba(18, 56, 112, 0.12),
+    inset 0 1px 0 #ffffff;
+
+  --lg-shadow-hud:
+    0 20px 52px -12px rgba(16, 36, 68, 0.22),
+    0 4px 14px -2px rgba(16, 36, 68, 0.08),
+    inset 0 1px 0 #ffffff;
+
+  --lg-shadow-pill:
+    0 2px 6px -1px rgba(20, 44, 82, 0.10),
+    inset 0 1px 0 #ffffff;
+
+  /* Liquid Jewel Accent — Apple Capri Blue */
+  --lg-accent: #0071e3;
+  --lg-accent-2: #2997ff;
+  --lg-accent-ink: #0058b9;
+  --lg-accent-tint: rgba(0, 113, 227, 0.12);
+  --lg-accent-glow: rgba(0, 113, 227, 0.30);
+  --lg-jewel-grad: linear-gradient(140deg, #329eff 0%, #0071e3 54%, #0059b8 100%);
+  --lg-ai-grad: linear-gradient(135deg, #007aff 0%, #5856d6 52%, #af52de 100%);
+
+  --lg-ink: #161d2a;
+  --lg-ink-secondary: #526075;
+  --lg-ink-tertiary: #8492a6;
+  --lg-scrollbar-thumb: rgba(100, 118, 148, 0.34);
+  --lg-backdrop-scrim: rgba(15, 28, 52, 0.32);
+}
+
+html[data-theme="sage"] {
+  /* Atmospheric Canvas — Nordic Pine Mist & Dewy Celadon Sanctuary */
+  --lg-canvas-base: #e6f2ec;
+  --lg-canvas-mesh:
+    radial-gradient(56% 52% at 14% 16%, rgba(16, 163, 127, 0.19), transparent 70%),
+    radial-gradient(50% 48% at 86% 14%, rgba(124, 206, 148, 0.21), transparent 70%),
+    radial-gradient(58% 54% at 80% 88%, rgba(45, 180, 174, 0.15), transparent 72%),
+    radial-gradient(48% 48% at 18% 84%, rgba(168, 224, 192, 0.22), transparent 70%),
+    #e6f2ec;
+
+  --lg-glass-chrome: linear-gradient(
+    145deg,
+    rgba(250, 254, 252, 0.87) 0%,
+    rgba(238, 248, 243, 0.77) 55%,
+    rgba(248, 253, 250, 0.85) 100%
+  );
+  --lg-glass-panel: linear-gradient(
+    160deg,
+    rgba(250, 254, 252, 0.85) 0%,
+    rgba(236, 247, 241, 0.73) 55%,
+    rgba(247, 253, 249, 0.82) 100%
+  );
+  --lg-glass-card: linear-gradient(
+    145deg,
+    rgba(252, 255, 253, 0.88) 0%,
+    rgba(241, 250, 245, 0.74) 100%
+  );
+  --lg-glass-card-hover: linear-gradient(
+    145deg,
+    rgba(254, 255, 254, 0.97) 0%,
+    rgba(245, 252, 248, 0.90) 100%
+  );
+  --lg-glass-hud: linear-gradient(
+    145deg,
+    rgba(252, 255, 253, 0.95) 0%,
+    rgba(241, 250, 245, 0.90) 100%
+  );
+  --lg-glass-well: rgba(188, 218, 202, 0.42);
+  --lg-glass-input: rgba(252, 255, 253, 0.88);
+  --lg-paper-sheet: #f9fdfb;
+  --lg-paper-stage: #edf6f1;
+  --lg-editor-sheet: #f3faf6;
+  --lg-glass-editor: linear-gradient(
+    158deg,
+    rgba(251, 254, 252, 0.87) 0%,
+    rgba(239, 248, 243, 0.76) 54%,
+    rgba(248, 253, 250, 0.84) 100%
+  );
+  --lg-glass-gutter: rgba(196, 224, 210, 0.34);
+  --lg-thm-fill: #eef8f3;
+
+  --lg-rim-top: rgba(255, 255, 255, 0.96);
+  --lg-rim-bottom: rgba(255, 255, 255, 0.44);
+  --lg-hairline: rgba(58, 114, 88, 0.16);
+  --lg-hairline-strong: rgba(46, 98, 74, 0.26);
+
+  --lg-shadow-island:
+    0 6px 20px -6px rgba(18, 58, 42, 0.08),
+    0 1px 3px rgba(18, 58, 42, 0.04),
+    inset 0 1px 0 var(--lg-rim-top);
+
+  --lg-shadow-card:
+    0 2px 8px -2px rgba(18, 58, 42, 0.06),
+    inset 0 1px 0 var(--lg-rim-top);
+
+  --lg-shadow-card-hover:
+    0 8px 20px -6px rgba(16, 72, 50, 0.12),
+    inset 0 1px 0 #ffffff;
+
+  --lg-shadow-hud:
+    0 20px 52px -12px rgba(14, 48, 34, 0.22),
+    0 4px 14px -2px rgba(14, 48, 34, 0.08),
+    inset 0 1px 0 #ffffff;
+
+  --lg-shadow-pill:
+    0 2px 6px -1px rgba(16, 54, 38, 0.10),
+    inset 0 1px 0 #ffffff;
+
+  /* Liquid Jewel Accent — Alpine Botanical Emerald */
+  --lg-accent: #137f5f;
+  --lg-accent-2: #22a87e;
+  --lg-accent-ink: #0d5e46;
+  --lg-accent-tint: rgba(19, 127, 95, 0.13);
+  --lg-accent-glow: rgba(19, 127, 95, 0.30);
+  --lg-jewel-grad: linear-gradient(140deg, #24b487 0%, #137f5f 54%, #0d6249 100%);
+  --lg-ai-grad: linear-gradient(135deg, #0d9488 0%, #15805d 52%, #2b6cb0 100%);
+
+  --lg-ink: #172720;
+  --lg-ink-secondary: #496156;
+  --lg-ink-tertiary: #768f83;
+  --lg-scrollbar-thumb: rgba(74, 122, 98, 0.34);
+  --lg-backdrop-scrim: rgba(12, 34, 24, 0.32);
+}
+
+html[data-theme="dark"] {
+  /* Atmospheric Canvas — Deep Obsidian Spatial Aurora */
+  --lg-canvas-base: #0e121c;
+  --lg-canvas-mesh:
+    radial-gradient(55% 50% at 14% 16%, rgba(36, 132, 255, 0.19), transparent 70%),
+    radial-gradient(50% 48% at 86% 14%, rgba(24, 196, 174, 0.15), transparent 70%),
+    radial-gradient(58% 54% at 78% 88%, rgba(124, 92, 252, 0.16), transparent 72%),
+    radial-gradient(48% 48% at 20% 84%, rgba(56, 189, 248, 0.10), transparent 70%),
+    #0e121c;
+
+  --lg-glass-chrome: linear-gradient(
+    145deg,
+    rgba(34, 43, 63, 0.86) 0%,
+    rgba(22, 28, 42, 0.78) 54%,
+    rgba(29, 37, 54, 0.84) 100%
+  );
+  --lg-glass-panel: linear-gradient(
+    160deg,
+    rgba(32, 41, 60, 0.84) 0%,
+    rgba(20, 25, 38, 0.76) 55%,
+    rgba(27, 34, 50, 0.82) 100%
+  );
+  --lg-glass-card: linear-gradient(
+    145deg,
+    rgba(40, 50, 72, 0.78) 0%,
+    rgba(26, 33, 48, 0.68) 100%
+  );
+  --lg-glass-card-hover: linear-gradient(
+    145deg,
+    rgba(50, 62, 88, 0.90) 0%,
+    rgba(34, 42, 60, 0.82) 100%
+  );
+  --lg-glass-hud: linear-gradient(
+    145deg,
+    rgba(36, 45, 66, 0.95) 0%,
+    rgba(22, 28, 42, 0.92) 100%
+  );
+  --lg-glass-well: rgba(10, 14, 24, 0.50);
+  --lg-glass-input: rgba(16, 21, 33, 0.78);
+  --lg-paper-sheet: #171c28;
+  --lg-paper-stage: #131823;
+  --lg-editor-sheet: #151a26;
+  --lg-glass-editor: linear-gradient(
+    158deg,
+    rgba(30, 39, 58, 0.86) 0%,
+    rgba(19, 24, 38, 0.78) 54%,
+    rgba(26, 33, 50, 0.84) 100%
+  );
+  --lg-glass-gutter: rgba(10, 14, 24, 0.38);
+  --lg-thm-fill: #1d2433;
+
+  --lg-rim-top: rgba(255, 255, 255, 0.18);
+  --lg-rim-bottom: rgba(140, 210, 255, 0.08);
+  --lg-hairline: rgba(255, 255, 255, 0.10);
+  --lg-hairline-strong: rgba(255, 255, 255, 0.18);
+
+  --lg-shadow-island:
+    0 8px 24px -6px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 var(--lg-rim-top);
+
+  --lg-shadow-card:
+    0 3px 10px -2px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 var(--lg-rim-top);
+
+  --lg-shadow-card-hover:
+    0 10px 22px -6px rgba(0, 0, 0, 0.50),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+
+  --lg-shadow-hud:
+    0 24px 60px -10px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+
+  --lg-shadow-pill:
+    0 2px 8px -1px rgba(0, 0, 0, 0.40),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+
+  /* Liquid Jewel Accent — Bioluminescent Cyan-Teal */
+  --lg-accent: #22b8a6;
+  --lg-accent-2: #38bdf8;
+  --lg-accent-ink: #7ef3e1;
+  --lg-accent-tint: rgba(34, 184, 166, 0.18);
+  --lg-accent-glow: rgba(34, 184, 166, 0.32);
+  --lg-jewel-grad: linear-gradient(140deg, #2dd4bf 0%, #169c8c 54%, #117a72 100%);
+  --lg-ai-grad: linear-gradient(135deg, #22b8cf 0%, #4c6ef5 52%, #9775fa 100%);
+
+  --lg-ink: #ecf1f9;
+  --lg-ink-secondary: #9fb0c7;
+  --lg-ink-tertiary: #6d7d96;
+  --lg-scrollbar-thumb: rgba(148, 168, 198, 0.30);
+  --lg-backdrop-scrim: rgba(4, 7, 15, 0.62);
+}
+
+html[data-theme="twilight"] {
+  /* Atmospheric Canvas — Velvet Amethyst & Rose-Gold Spatial Nebula */
+  --lg-canvas-base: #130f1e;
+  --lg-canvas-mesh:
+    radial-gradient(55% 50% at 14% 16%, rgba(168, 85, 247, 0.22), transparent 70%),
+    radial-gradient(50% 48% at 86% 14%, rgba(236, 72, 153, 0.16), transparent 70%),
+    radial-gradient(58% 54% at 78% 88%, rgba(244, 158, 92, 0.12), transparent 72%),
+    radial-gradient(48% 48% at 20% 84%, rgba(129, 140, 248, 0.16), transparent 70%),
+    #130f1e;
+
+  --lg-glass-chrome: linear-gradient(
+    145deg,
+    rgba(42, 33, 62, 0.87) 0%,
+    rgba(26, 20, 41, 0.79) 54%,
+    rgba(35, 27, 54, 0.85) 100%
+  );
+  --lg-glass-panel: linear-gradient(
+    160deg,
+    rgba(39, 30, 58, 0.85) 0%,
+    rgba(24, 19, 38, 0.77) 55%,
+    rgba(33, 25, 50, 0.83) 100%
+  );
+  --lg-glass-card: linear-gradient(
+    145deg,
+    rgba(49, 38, 74, 0.78) 0%,
+    rgba(31, 24, 48, 0.68) 100%
+  );
+  --lg-glass-card-hover: linear-gradient(
+    145deg,
+    rgba(62, 48, 92, 0.90) 0%,
+    rgba(41, 32, 62, 0.82) 100%
+  );
+  --lg-glass-hud: linear-gradient(
+    145deg,
+    rgba(44, 34, 66, 0.95) 0%,
+    rgba(26, 20, 42, 0.92) 100%
+  );
+  --lg-glass-well: rgba(14, 9, 25, 0.52);
+  --lg-glass-input: rgba(21, 15, 34, 0.80);
+  --lg-paper-sheet: #1a1528;
+  --lg-paper-stage: #151121;
+  --lg-editor-sheet: #171224;
+  --lg-glass-editor: linear-gradient(
+    158deg,
+    rgba(37, 29, 55, 0.87) 0%,
+    rgba(23, 18, 36, 0.79) 54%,
+    rgba(31, 24, 48, 0.85) 100%
+  );
+  --lg-glass-gutter: rgba(12, 8, 22, 0.44);
+  --lg-thm-fill: #221b33;
+
+  --lg-rim-top: rgba(245, 228, 255, 0.19);
+  --lg-rim-bottom: rgba(216, 180, 254, 0.09);
+  --lg-hairline: rgba(235, 215, 255, 0.11);
+  --lg-hairline-strong: rgba(235, 215, 255, 0.20);
+
+  --lg-shadow-island:
+    0 8px 24px -6px rgba(6, 3, 14, 0.50),
+    inset 0 1px 0 var(--lg-rim-top);
+
+  --lg-shadow-card:
+    0 3px 10px -2px rgba(6, 3, 14, 0.38),
+    inset 0 1px 0 var(--lg-rim-top);
+
+  --lg-shadow-card-hover:
+    0 10px 22px -6px rgba(6, 3, 14, 0.54),
+    inset 0 1px 0 rgba(248, 234, 255, 0.26);
+
+  --lg-shadow-hud:
+    0 24px 60px -10px rgba(4, 2, 10, 0.72),
+    inset 0 1px 0 rgba(248, 234, 255, 0.25);
+
+  --lg-shadow-pill:
+    0 2px 8px -1px rgba(6, 3, 14, 0.44),
+    inset 0 1px 0 rgba(248, 234, 255, 0.23);
+
+  /* Liquid Jewel Accent — Prismatic Orchid-Violet */
+  --lg-accent: #a855f7;
+  --lg-accent-2: #e879f9;
+  --lg-accent-ink: #dbb4fe;
+  --lg-accent-tint: rgba(168, 85, 247, 0.20);
+  --lg-accent-glow: rgba(168, 85, 247, 0.36);
+  --lg-jewel-grad: linear-gradient(140deg, #c084fc 0%, #9333ea 54%, #7e22ce 100%);
+  --lg-ai-grad: linear-gradient(135deg, #ec4899 0%, #a855f7 52%, #6366f1 100%);
+
+  --lg-ink: #f1ecfa;
+  --lg-ink-secondary: #b5a8cc;
+  --lg-ink-tertiary: #817399;
+  --lg-scrollbar-thumb: rgba(182, 156, 224, 0.32);
+  --lg-backdrop-scrim: rgba(8, 4, 18, 0.66);
+}
+
+/* ---------- Spring Physics & Lightweight HUD Blur ---------- */
+:root {
+  --lg-blur-small-hud: blur(14px) saturate(165%);
+  --lg-spring: cubic-bezier(0.22, 1.15, 0.36, 1);
+  --lg-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Static single-paint atmospheric background (0% idle GPU, 0 extra layers) */
+body {
+  background: var(--lg-canvas-mesh) !important;
+  background-color: var(--lg-canvas-base) !important;
+  color: var(--lg-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Hardware-Composited 120fps Thin Scrollbars ---------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--lg-scrollbar-thumb) transparent;
+}
+
+/* ---------- Pure-CSS Zero-Latency Responsive Segmented Pill Thumb ----------
+   Uses CSS Grid + calc((100% - pad) / --seg-count) & percentage translate3d
+   so dragging any divider or resizing any window scales the thumb natively
+   in C++ layout on the exact same sub-frame with 0.0ms lag! */
+.lg-seg-grid {
+  position: relative !important;
+  display: inline-grid !important;
+  grid-template-columns: repeat(var(--seg-count, 2), minmax(0, 1fr));
+  align-items: center;
+  padding: 3px !important;
+  gap: 0 !important;
+  isolation: isolate;
+}
+
+.lg-seg-grid.full-width,
+.review-head .review-tabs.lg-seg-grid,
+.lg-quick-theme.lg-seg-grid {
+  display: grid !important;
+  width: 100%;
+}
+
+.lg-seg-grid > button {
+  position: relative;
+  z-index: 1;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  text-align: center !important;
+  justify-content: center !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lg-seg-grid > .lg-pill-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  z-index: 0;
+  width: calc((100% - 6px) / var(--seg-count, 2));
+  height: auto;
+  pointer-events: none;
+  border-radius: 8px;
+  background: var(--lg-glass-card-hover);
+  border: 0.5px solid var(--lg-hairline-strong);
+  box-shadow: var(--lg-shadow-pill);
+  transform: translate3d(calc(var(--seg-idx, 0) * 100%), 0, 0);
+  transition: transform 0.24s var(--lg-spring);
+  will-change: transform;
+}
+
+/* Vertical 2-row segmented stack (Project Library sidebar nav) */
+.lg-seg-stack {
+  position: relative !important;
+  display: grid !important;
+  grid-template-rows: repeat(var(--seg-count, 2), minmax(0, 1fr));
+  padding: 4px !important;
+  gap: 0 !important;
+  isolation: isolate;
+}
+
+.lg-seg-stack > button {
+  position: relative;
+  z-index: 1;
+  margin: 0 !important;
+}
+
+.lg-seg-stack > .lg-pill-thumb {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 4px;
+  z-index: 0;
+  width: auto;
+  height: calc((100% - 8px) / var(--seg-count, 2));
+  pointer-events: none;
+  border-radius: 10px;
+  background: var(--lg-glass-card-hover);
+  border: 0.5px solid var(--lg-hairline-strong);
+  box-shadow: var(--lg-shadow-pill);
+  transform: translate3d(0, calc(var(--seg-idx, 0) * 100%), 0);
+  transition: transform 0.24s var(--lg-spring);
+  will-change: transform;
+}
+
+/* Suppress static active background on buttons when the liquid thumb is active */
+:is(.lg-seg-grid, .lg-seg-stack).has-lg-thumb > button.active,
+:is(.lg-seg-grid, .lg-seg-stack).has-lg-thumb > button.chosen {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-bottom-color: transparent !important;
+}
+
+/* Hide transient absolute jump pulses immediately while resizing panes */
+body.is-resizing .jump-pulse {
+  display: none !important;
+}
+
+/* ---------- Visual Liquid Glass Theme Switcher Cards (Settings & Library) ---------- */
+.lg-theme-cards {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 9px;
+  margin: 6px 0 14px;
+}
+
+.lg-theme-card {
+  grid-column: span 2;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 10px 11px;
+  border-radius: 14px;
+  border: 1px solid var(--lg-hairline);
+  background: var(--lg-glass-card);
+  box-shadow: var(--lg-shadow-card);
+  cursor: pointer;
+  text-align: left;
+  color: var(--lg-ink);
+  transition: transform 0.18s var(--lg-spring), border-color 0.16s ease;
+}
+
+.lg-theme-card.is-night {
+  grid-column: span 3;
+}
+
+.lg-theme-card:hover {
+  transform: translateY(-1.5px);
+  background: var(--lg-glass-card-hover);
+}
+
+.lg-theme-card:active {
+  transform: scale(0.97);
+}
+
+.lg-theme-card.is-selected {
+  border-color: var(--lg-accent);
+  box-shadow: 0 0 0 2px var(--lg-accent-tint), var(--lg-shadow-card);
+}
+
+.lg-theme-swatch {
+  width: 100%;
+  height: 36px;
+  border-radius: 9px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.lg-theme-swatch::after {
+  content: "";
+  position: absolute;
+  inset: 6px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 0.5px solid rgba(255, 255, 255, 0.78);
+}
+
+.lg-theme-swatch.swatch-paper {
+  background:
+    radial-gradient(circle at 20% 25%, rgba(26, 156, 133, 0.48), transparent 60%),
+    radial-gradient(circle at 82% 30%, rgba(245, 178, 86, 0.55), transparent 60%),
+    #f3ece0;
+}
+
+.lg-theme-swatch.swatch-light {
+  background:
+    radial-gradient(circle at 20% 25%, rgba(0, 122, 255, 0.50), transparent 60%),
+    radial-gradient(circle at 82% 75%, rgba(139, 118, 255, 0.48), transparent 60%),
+    #eaf2fc;
+}
+
+.lg-theme-swatch.swatch-sage {
+  background:
+    radial-gradient(circle at 20% 25%, rgba(16, 163, 127, 0.50), transparent 60%),
+    radial-gradient(circle at 82% 72%, rgba(116, 206, 146, 0.56), transparent 60%),
+    #e6f2ec;
+}
+
+.lg-theme-swatch.swatch-dark {
+  background:
+    radial-gradient(circle at 22% 28%, rgba(34, 184, 166, 0.55), transparent 62%),
+    radial-gradient(circle at 80% 72%, rgba(99, 102, 241, 0.55), transparent 62%),
+    #0f1420;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.lg-theme-swatch.swatch-dark::after {
+  background: rgba(30, 38, 56, 0.68);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.lg-theme-swatch.swatch-twilight {
+  background:
+    radial-gradient(circle at 22% 28%, rgba(168, 85, 247, 0.62), transparent 62%),
+    radial-gradient(circle at 80% 72%, rgba(236, 72, 153, 0.56), transparent 62%),
+    #140f20;
+  border-color: rgba(235, 215, 255, 0.20);
+}
+
+.lg-theme-swatch.swatch-twilight::after {
+  background: rgba(40, 30, 62, 0.70);
+  border-color: rgba(235, 215, 255, 0.28);
+}
+
+.lg-theme-card-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.lg-theme-card-sub {
+  font-size: 11px;
+  color: var(--lg-ink-tertiary);
+  line-height: 1.2;
+}
+
+/* Compact Liquid Glass 5-Theme Jewel Orb Picker (for Project Library sidebar) */
+.dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px 6px;
+}
+
+.dock-head .dock-label {
+  padding: 0 !important;
+}
+
+.dock-theme-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--lg-accent-ink);
+  letter-spacing: 0.01em;
+}
+
+.lg-quick-theme {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 13px;
+  background: var(--lg-glass-well);
+  border: 1px solid var(--lg-hairline);
+  margin-bottom: 10px;
+}
+
+.lg-quick-theme button {
+  flex: 1;
+  height: 30px;
+  padding: 0 !important;
+  border-radius: 9px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--lg-ink-secondary);
+  transition: transform 0.18s var(--lg-spring);
+}
+
+.lg-quick-theme button:hover {
+  background: transparent;
+}
+
+.lg-quick-theme button:hover .theme-orb {
+  transform: scale(1.12);
+}
+
+.theme-orb {
+  width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  position: relative;
+  display: inline-block;
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.16),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.70);
+  transition: transform 0.2s var(--lg-spring), box-shadow 0.2s ease;
+}
+
+.lg-quick-theme button.active .theme-orb {
+  transform: scale(1.08);
+  box-shadow:
+    0 0 0 2px var(--lg-accent),
+    0 2px 6px var(--lg-accent-glow),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.78);
+}
+
+.theme-orb.orb-paper {
+  background: linear-gradient(135deg, #f8e9cc 0%, #e7c998 55%, #1d8a75 100%);
+}
+
+.theme-orb.orb-light {
+  background: linear-gradient(135deg, #f4f9ff 0%, #93c5fd 55%, #0071e3 100%);
+}
+
+.theme-orb.orb-sage {
+  background: linear-gradient(135deg, #ecf8f1 0%, #86d4ad 55%, #137f5f 100%);
+}
+
+.theme-orb.orb-dark {
+  background: linear-gradient(135deg, #273754 0%, #141c2c 55%, #22b8a6 100%);
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+.theme-orb.orb-twilight {
+  background: linear-gradient(135deg, #3c2661 0%, #1c1330 52%, #c084fc 100%);
+  border-color: rgba(235, 215, 255, 0.30);
+}
+
+/* ---------- Unified Frameless Window Drag Regions & Controls (Option A) ---------- */
+.lg-top-drag-strip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 14px;
+  z-index: 2;
+  app-region: drag;
+  -webkit-app-region: drag;
+}
+
+.lg-drag-bar {
+  app-region: drag;
+  -webkit-app-region: drag;
+}
+
+.lg-drag-bar :is(button, input, select, textarea, a, label, .seg-group, .undo-group, .search-capsule, .win-controls, .no-drag) {
+  app-region: no-drag;
+  -webkit-app-region: no-drag;
+}
+
+.win-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--lg-hairline-strong);
+  margin: 0 3px 0 5px;
+  flex-shrink: 0;
+}
+
+.win-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  margin-left: 1px;
+}
+
+.win-btn {
+  width: 32px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--lg-ink-secondary) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: none !important;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.14s var(--lg-spring),
+    box-shadow 0.16s ease;
+}
+
+.win-btn svg {
+  width: 12px !important;
+  height: 12px !important;
+  pointer-events: none;
+  flex: none;
+}
+
+.win-btn:hover {
+  background: var(--lg-glass-card-hover) !important;
+  border-color: var(--lg-hairline) !important;
+  color: var(--lg-ink) !important;
+  box-shadow: var(--lg-shadow-pill) !important;
+}
+
+.win-btn:active {
+  transform: scale(0.92);
+}
+
+/* Ruby-Coral Liquid Jewel Close Button on Hover */
+.win-btn.win-close:hover {
+  background: linear-gradient(140deg, #ff5e6c 0%, #e13646 100%) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 4px 12px -2px rgba(225, 54, 70, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+
+/* Swap Maximize (□) <-> Restore (❐) glyph automatically when window is maximized */
+html:not([data-maximized="1"]) .win-btn .icon-restore,
+html[data-maximized="1"] .win-btn .icon-max {
+  display: none !important;
+}
+
+/* Lightweight Dialog Animations (No Fullscreen Backdrop Blur!) */
+@keyframes lgFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes lgDialogPop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+dialog[open] {
+  animation: lgDialogPop 0.18s var(--lg-spring);
+}
+
+dialog::backdrop {
+  background: var(--lg-backdrop-scrim) !important;
+}

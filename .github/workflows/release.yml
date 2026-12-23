@@ -1,0 +1,61 @@
+name: Windows release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Set release version
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_NAME -cnotmatch '^v(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})$') {
+            throw 'Expected v1.0 style tag'
+          }
+          Set-Content VERSION $env:GITHUB_REF_NAME -Encoding ascii
+      - name: Build, test and package
+        shell: pwsh
+        run: |
+          node App/test-performance.mjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tools/build.py --release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tools/test_updates.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-package
+          path: dist/*
+          if-no-files-found: error
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-package
+          path: dist
+      - name: Publish verified artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum -c *.zip.sha256
+          gh release create "$GITHUB_REF_NAME" *.zip *.zip.sha256 --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "TeX Annotator $GITHUB_REF_NAME"

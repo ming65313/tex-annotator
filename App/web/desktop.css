@@ -1,0 +1,1449 @@
+/* ==========================================================================
+   TeX Annotator Desktop — Spatial Liquid Glass Workbench (desktop.css)
+   Maps legacy surface tokens to optical Liquid Glass variables & sculpts
+   floating islands, topbar capsules, reader paper, source editor & modals.
+   ========================================================================== */
+
+:root,
+html[data-theme="paper"],
+html[data-theme="light"],
+html[data-theme="sage"],
+html[data-theme="dark"],
+html[data-theme="twilight"] {
+  --bg-app: transparent;
+  --bg-chrome: rgba(255, 255, 255, 0.42);
+  --bg-paper: var(--lg-paper-sheet);
+  --bg-card: rgba(255, 255, 255, 0.66);
+  --bg-subtle: var(--lg-glass-well);
+  --bg-hover: rgba(255, 255, 255, 0.56);
+  --border: var(--lg-hairline);
+  --border-strong: var(--lg-hairline-strong);
+  --text-main: var(--lg-ink);
+  --text-muted: var(--lg-ink-secondary);
+  --text-faint: var(--lg-ink-tertiary);
+  --accent: var(--lg-accent);
+  --accent-soft: var(--lg-accent-tint);
+  --accent-text: var(--lg-accent-ink);
+  --shadow-sm: var(--lg-shadow-card);
+  --shadow-md: var(--lg-shadow-hud);
+}
+
+html[data-theme="dark"],
+html[data-theme="twilight"] {
+  color-scheme: dark;
+  --bg-chrome: rgba(26, 33, 48, 0.52);
+  --bg-card: rgba(36, 45, 65, 0.62);
+  --bg-hover: rgba(56, 70, 98, 0.52);
+}
+
+html[data-theme="twilight"] {
+  --bg-chrome: rgba(33, 25, 50, 0.56);
+  --bg-card: rgba(45, 34, 68, 0.64);
+  --bg-hover: rgba(68, 52, 102, 0.54);
+}
+
+/* ---------- Spatial App Shell & Floating Topbar Island ---------- */
+.app-shell {
+  padding: 8px 10px 10px;
+  gap: 8px;
+  height: 100vh;
+}
+
+.topbar {
+  height: auto;
+  min-height: 48px;
+  padding: 6px 12px;
+  gap: 10px;
+  flex-wrap: nowrap;
+  border-radius: 16px;
+  background: var(--lg-glass-chrome);
+  border: 1px solid var(--lg-hairline);
+  box-shadow: var(--lg-shadow-island);
+}
+
+.topbar-left {
+  flex: 1 1 90px;
+  min-width: 0;
+  gap: 6px;
+}
+
+.topbar-right {
+  margin-left: auto;
+  flex: 0 0 auto;
+  max-width: 100%;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.topbar-win {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.top-icon.icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: var(--lg-ink-secondary);
+  transition: transform 0.18s var(--lg-spring), background 0.18s ease, color 0.18s ease;
+}
+
+.top-icon.icon-btn:hover {
+  background: var(--lg-glass-card-hover);
+  color: var(--lg-ink);
+  box-shadow: var(--lg-shadow-pill);
+}
+
+.top-icon.icon-btn:active {
+  transform: scale(0.92);
+}
+
+.brand {
+  cursor: default;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.brand-mark {
+  width: 26px;
+  height: 26px;
+}
+
+.brand-name {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.divider-v {
+  height: 16px;
+  background: var(--lg-hairline-strong);
+}
+
+/* Recessed Glass File Breadcrumb Capsule */
+.file-crumb {
+  padding: 3px 10px;
+  border-radius: 10px;
+  background: var(--lg-glass-well);
+  border: 1px solid var(--lg-hairline);
+  gap: 7px;
+  max-width: 100%;
+}
+
+.current-file-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--lg-ink);
+}
+
+.source-dirty-dot {
+  color: #f59e0b;
+}
+
+@keyframes lgDirtyPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.86); }
+}
+
+.topbar .source-cursor-pos {
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--lg-ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.project-badge {
+  background: var(--lg-glass-card);
+  border: 0.5px solid var(--lg-hairline);
+  color: var(--lg-ink-secondary);
+  font-weight: 500;
+}
+
+.app-shell:has(.left-pane[data-mode="render"]) .source-cursor-pos,
+.app-shell:has(.left-pane:not([data-mode="render"])) .project-badge {
+  display: none;
+}
+
+/* ---------- Tactile Liquid Glass Buttons & Segmented Controls ---------- */
+.btn {
+  border-radius: 10px;
+  font-weight: 500;
+  transition:
+    transform 0.18s var(--lg-spring),
+    background 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.2s ease,
+    color 0.16s ease,
+    filter 0.18s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.955);
+}
+
+.topbar .btn,
+.topbar .seg-btn {
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+}
+
+.topbar .btn-ghost:not(:hover):not(.active) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.topbar .btn-ghost:hover,
+.topbar .btn-ghost.active {
+  background: var(--lg-glass-card-hover);
+  border-color: var(--lg-hairline);
+  box-shadow: var(--lg-shadow-pill);
+}
+
+.btn-primary {
+  background: var(--lg-jewel-grad);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow:
+    0 6px 18px -4px var(--lg-accent-glow),
+    inset 0 1px 0.6px rgba(255, 255, 255, 0.52);
+}
+
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow:
+    0 10px 22px -4px var(--lg-accent-glow),
+    inset 0 1.2px 0.8px rgba(255, 255, 255, 0.65);
+}
+
+/* Hero Iridescent Liquid Jewel CTA — AI Review */
+#btn-ai-guide {
+  background: var(--lg-ai-grad) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  padding-inline: 12px;
+  letter-spacing: 0.01em;
+  box-shadow:
+    0 8px 20px -5px rgba(76, 110, 245, 0.44),
+    inset 0 1.2px 0.8px rgba(255, 255, 255, 0.58) !important;
+}
+
+#btn-ai-guide:hover {
+  filter: brightness(1.08) saturate(110%);
+  box-shadow:
+    0 12px 26px -5px rgba(76, 110, 245, 0.56),
+    inset 0 1.2px 1px rgba(255, 255, 255, 0.72) !important;
+}
+
+/* Save & Undo/Redo Glass Capsules */
+.topbar :is(#save-file, #preferences, .undo-group .btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+}
+
+.topbar :is(#save-file, #preferences, .undo-group) svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+#save-file {
+  width: 82px;
+  padding: 0 8px;
+  font-weight: 600;
+}
+
+.topbar #save-file[data-status="dirty"] {
+  background: var(--lg-jewel-grad);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.25);
+  box-shadow:
+    0 6px 16px -4px var(--lg-accent-glow),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.5);
+}
+
+.topbar #save-file[data-status="dirty"]:hover {
+  filter: brightness(1.08);
+}
+
+.topbar #save-file:disabled {
+  opacity: 1;
+  cursor: default;
+  color: var(--lg-ink-tertiary);
+  background: var(--lg-glass-well);
+  border-color: var(--lg-hairline);
+}
+
+#save-file:not([data-status="saved"]) .tick,
+#save-file[data-status="saved"] .disk {
+  display: none;
+}
+
+#save-file[data-status="saved"] .tick {
+  color: var(--lg-accent);
+  stroke-width: 2.6;
+}
+
+.topbar .undo-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  border-radius: 10px;
+  background: var(--lg-glass-card);
+  border: 1px solid var(--lg-hairline);
+  box-shadow: inset 0 1px 0.5px var(--lg-rim-top);
+  overflow: hidden;
+}
+
+.topbar .undo-group .btn {
+  height: 28px;
+  border: 0;
+  border-radius: 0;
+  padding: 0 9px;
+}
+
+.topbar .undo-group .btn:disabled {
+  opacity: 1;
+  cursor: default;
+  color: var(--lg-ink-tertiary);
+  background: transparent;
+}
+
+.topbar .undo-group .btn:enabled:hover {
+  background: var(--lg-accent-tint);
+  color: var(--lg-accent-ink);
+}
+
+.topbar .undo-group::before {
+  content: "";
+  order: 1;
+  height: 15px;
+  width: 1px;
+  background: var(--lg-hairline);
+}
+
+#btn-redo {
+  order: 2;
+}
+
+#preferences {
+  gap: 4px;
+}
+
+.snap-count-badge {
+  background: var(--lg-accent-tint);
+  color: var(--lg-accent-ink);
+  border: 0.5px solid color-mix(in srgb, var(--lg-accent) 28%, transparent);
+}
+
+/* Segmented Track (Liquid Droplet Container) */
+.seg-group {
+  background: var(--lg-glass-well);
+  padding: 3px;
+  border-radius: 11px;
+  border: 1px solid var(--lg-hairline);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.seg-btn {
+  border-radius: 8px;
+  padding: 4px 11px;
+  height: 26px !important;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--lg-ink-secondary);
+  transition: color 0.18s ease, transform 0.16s var(--lg-spring);
+}
+
+.seg-btn:hover {
+  color: var(--lg-ink);
+}
+
+.seg-btn.active {
+  color: var(--lg-ink);
+  font-weight: 600;
+  background: var(--lg-glass-card-hover);
+  box-shadow: var(--lg-shadow-pill);
+}
+
+/* ---------- Three-Island Spatial Workbench ---------- */
+.workbench {
+  gap: 0;
+}
+
+/* Left Floating Island: Project Files & Outline */
+.nav-sidebar {
+  width: clamp(188px, 16vw, 248px);
+  min-width: 148px;
+  max-width: min(520px, 42vw);
+  border-radius: 18px;
+  background: var(--lg-glass-panel);
+  border: 1px solid var(--lg-hairline);
+  box-shadow: var(--lg-shadow-island);
+}
+
+.nav-ws-bar {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--lg-hairline);
+}
+
+#ws-path-label {
+  font: 600 13.5px "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  color: var(--lg-ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: ltr;
+}
+
+#btn-change-ws {
+  flex: none;
+  border-radius: 8px;
+  background: var(--lg-glass-card);
+  border: 1px solid var(--lg-hairline);
+  box-shadow: inset 0 1px 0.5px var(--lg-rim-top);
+}
+
+#btn-change-ws:hover {
+  background: var(--lg-glass-card-hover);
+}
+
+.nav-tabs-bar {
+  padding: 9px 10px 8px;
+}
+
+#nav-content {
+  padding: 6px 8px 14px;
+  scrollbar-gutter: stable;
+}
+
+.tree-file,
+.outline-item {
+  border-radius: 10px;
+  padding: 6.5px 9px;
+  margin-bottom: 2px;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    transform 0.18s var(--lg-spring),
+    box-shadow 0.18s ease;
+}
+
+.tree-file:hover,
+.outline-item:hover {
+  background: var(--lg-glass-card-hover);
+  transform: translateX(1.5px);
+}
+
+.tree-file.active,
+.outline-item[aria-current="true"] {
+  background: var(--lg-accent-tint);
+  color: var(--lg-accent-ink);
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0.5px var(--lg-rim-top),
+    0 2px 8px -2px rgba(0, 0, 0, 0.05);
+}
+
+.tree-file-ext {
+  border-radius: 5px;
+  padding: 2px 5px;
+  background: var(--lg-glass-card);
+  border: 0.5px solid var(--lg-hairline);
+}
+
+.tree-ann-count {
+  background: var(--lg-jewel-grad);
+  box-shadow: 0 2px 6px -1px var(--lg-accent-glow);
+  font-weight: 600;
+}
+
+/* ---------- Luminous Spatial Resizer Channels & Liquid Glass Collapse Ears ---------- */
+.split-handle.lg-side-divider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  flex: 0 0 14px;
+  border: 0;
+  background: transparent !important;
+  touch-action: none;
+  user-select: none;
+  z-index: 6;
+  cursor: col-resize;
+}
+
+.split-handle.lg-side-divider::after {
+  content: "";
+  position: absolute;
+  top: 16%;
+  bottom: 16%;
+  width: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lg-ink-tertiary) 24%, transparent);
+  opacity: 0.45;
+  pointer-events: none;
+  transition:
+    opacity 0.18s ease,
+    width 0.18s var(--lg-spring),
+    background 0.18s ease,
+    box-shadow 0.2s ease;
+}
+
+.split-handle.lg-side-divider:not(.is-collapsed):is(:hover, :active, :focus-visible)::after {
+  opacity: 1;
+  width: 3px;
+  background: var(--lg-accent);
+  box-shadow: 0 0 10px var(--lg-accent-glow);
+}
+
+.lg-edge-toggle {
+  position: relative;
+  z-index: 2;
+  width: 16px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--lg-hairline);
+  background: var(--lg-glass-card);
+  color: var(--lg-ink-secondary);
+  box-shadow: var(--lg-shadow-pill);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    width 0.2s var(--lg-spring),
+    height 0.2s var(--lg-spring),
+    transform 0.18s var(--lg-spring),
+    background 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.2s ease;
+}
+
+.lg-edge-toggle svg {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  transition: transform 0.22s var(--lg-spring);
+}
+
+.lg-edge-toggle:hover,
+.lg-edge-toggle:focus-visible {
+  width: 20px;
+  height: 52px;
+  background: var(--lg-glass-card-hover);
+  border-color: var(--lg-accent);
+  color: var(--lg-accent-ink);
+  outline: none;
+  box-shadow:
+    0 4px 14px -2px var(--lg-accent-glow),
+    inset 0 1px 0.5px var(--lg-rim-top);
+}
+
+.lg-edge-toggle:active {
+  transform: scale(0.94);
+}
+
+.lg-ear-badge {
+  display: none;
+  min-width: 14px;
+  padding: 1.5px 3.5px;
+  border-radius: 999px;
+  background: var(--lg-jewel-grad);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px -1px var(--lg-accent-glow);
+}
+
+/* Docked Half-Pill Liquid Glass Ears when Sidebars are Collapsed */
+.split-handle.lg-side-divider.is-collapsed {
+  width: 15px;
+  flex: 0 0 15px;
+  cursor: default;
+}
+
+.split-handle.lg-side-divider.is-collapsed::after {
+  display: none;
+}
+
+.split-handle.lg-side-divider.side-left.is-collapsed {
+  justify-content: flex-start;
+  margin-left: -4px;
+  margin-right: 3px;
+}
+
+.split-handle.lg-side-divider.side-left.is-collapsed .lg-edge-toggle {
+  width: 17px;
+  height: 56px;
+  border-radius: 0 11px 11px 0;
+  border-left: 0;
+}
+
+.split-handle.lg-side-divider.side-right.is-collapsed {
+  justify-content: flex-end;
+  margin-left: 3px;
+  margin-right: -4px;
+}
+
+.split-handle.lg-side-divider.side-right.is-collapsed .lg-edge-toggle {
+  width: 17px;
+  height: auto;
+  min-height: 56px;
+  padding: 8px 0;
+  border-radius: 11px 0 0 11px;
+  border-right: 0;
+}
+
+.split-handle.lg-side-divider.is-collapsed .lg-edge-toggle:hover,
+.split-handle.lg-side-divider.is-collapsed .lg-edge-toggle:focus-visible {
+  width: 22px;
+}
+
+.split-handle.lg-side-divider.is-collapsed .lg-edge-toggle svg {
+  transform: rotate(180deg);
+}
+
+.split-handle.lg-side-divider.is-collapsed .lg-ear-badge:not([hidden]) {
+  display: inline-block;
+}
+
+/* ---------- Center Island: Academic Reader & Source Editor ---------- */
+.left-pane {
+  position: relative;
+  border-radius: 18px;
+  background: var(--lg-paper-stage);
+  border: 1px solid var(--lg-hairline);
+  box-shadow: var(--lg-shadow-island);
+  overflow: hidden;
+}
+
+/* Keep-Alive View Switching: NEVER destroy 140k-node LayoutObject trees via display:none!
+   Inactive pane stays laid-out off-layer at full width so render <-> source switches in < 16ms. */
+.left-pane[data-mode="render"] .source-host {
+  display: flex !important;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.left-pane[data-mode="source"] .reader-scroll {
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.left-pane[data-mode="render"] .reader-scroll,
+.left-pane[data-mode="source"] .source-host {
+  position: relative;
+  visibility: visible;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+/* Viewport-Only Layout for Top-Level Paper Blocks (30x faster width/split reflow!) */
+.reader-paper > .tex-block {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 96px;
+}
+
+.katex-pending {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  opacity: 0.78;
+}
+
+/* In Split Mode, Reader and Source float as two independent Liquid Glass islands! */
+@property --reader-share {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 50%;
+}
+
+#pane-divider {
+  display: none;
+}
+
+.left-pane[data-mode="split"] {
+  display: grid;
+  grid-template-columns:
+    clamp(min(165px, 32%), calc(var(--reader-share, 50%) - 5px), max(66%, 100% - 178px))
+    10px
+    minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  background: transparent;
+  backdrop-filter: none;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.left-pane[data-mode="source"] {
+  background: transparent;
+}
+
+.left-pane[data-mode="split"] :is(.source-host, .reader-scroll) {
+  position: relative;
+  inset: auto;
+  visibility: visible;
+  pointer-events: auto;
+  z-index: 1;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 18px;
+  border: 1px solid var(--lg-hairline);
+  box-shadow: var(--lg-shadow-island);
+}
+
+.left-pane[data-mode="split"] #pane-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: col-resize;
+  touch-action: none;
+  background: transparent;
+  border: 0;
+  user-select: none;
+}
+
+#pane-divider::before {
+  content: "";
+  width: 4px;
+  height: 36px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lg-ink-tertiary) 32%, transparent);
+  transition:
+    height 0.22s var(--lg-spring),
+    width 0.2s var(--lg-spring),
+    background 0.18s ease,
+    box-shadow 0.2s ease;
+}
+
+#pane-divider:is(:hover, :focus-visible, :active)::before {
+  width: 5px;
+  height: 68px;
+  background: var(--lg-accent);
+  box-shadow: 0 0 12px var(--lg-accent-glow);
+}
+
+/* Reader Stage & Quartz Paper Sheet (Zero 170,000px-tall box-shadow on .reader-paper!) */
+.left-pane .reader-scroll {
+  position: relative;
+  overflow-anchor: none;
+  background-color: var(--lg-paper-sheet);
+  padding: 0;
+  scrollbar-gutter: stable;
+}
+
+.left-pane[data-mode="split"] .reader-scroll {
+  background-color: var(--lg-paper-sheet);
+  padding: 0;
+}
+
+.left-pane .reader-paper {
+  max-width: 860px;
+  margin: 0 auto;
+  background-color: var(--lg-paper-sheet);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 32px clamp(20px, 4.5%, 52px) 80px;
+}
+
+.left-pane[data-mode="split"] .reader-paper {
+  max-width: 880px;
+  margin: 0 auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 20px clamp(14px, 3.4%, 28px) 72px;
+  overflow-wrap: anywhere;
+}
+
+.reader-paper .paper-header {
+  margin-bottom: 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--lg-hairline);
+}
+
+.left-pane[data-mode="split"] .paper-title {
+  font-size: 1.46em;
+  line-height: 1.28;
+}
+
+/* Sculpted Academic Elements Inside Paper */
+.tex-abstract {
+  background: var(--lg-glass-well);
+  border: 1px solid var(--lg-hairline);
+  border-left: 3.5px solid var(--lg-accent);
+  border-radius: 12px;
+  padding: 15px 20px;
+}
+
+.left-pane[data-mode="split"] .tex-abstract {
+  padding: 12px 15px;
+}
+
+.tex-thm {
+  border-radius: 12px;
+  border: 1px solid var(--lg-hairline);
+  border-left-width: 4px;
+  background-color: var(--lg-thm-fill);
+}
+
+.tex-table-block,
+.tex-figure-block,
+.tex-fallback-card,
+.tex-input-card {
+  border-radius: 12px;
+  border-color: var(--lg-hairline);
+}
+
+.gutter-btn {
+  border-radius: 999px;
+  padding: 2px 8px;
+  background: var(--lg-glass-hud);
+  border: 1px solid var(--lg-hairline-strong);
+  box-shadow: var(--lg-shadow-pill);
+  font-weight: 600;
+}
+
+.gutter-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--lg-accent);
+  color: var(--lg-accent);
+}
+
+.tex-footnote-pop {
+  border-radius: 12px;
+  background: var(--lg-glass-hud);
+  border: 1px solid var(--lg-hairline-strong);
+  box-shadow: var(--lg-shadow-hud);
+}
+
+/* Beamer Presentation Slide Glass Cards */
+.deck-frame {
+  margin: 18px 0 26px;
+  padding: 20px 22px 26px;
+  border: 1px solid var(--lg-hairline);
+  border-top: 3.5px solid var(--lg-accent);
+  border-radius: 16px;
+  background: var(--lg-glass-card);
+  box-shadow: var(--lg-shadow-card);
+  overflow-wrap: anywhere;
+}
+
+.deck-frame > small {
+  float: right;
+  color: var(--lg-ink-tertiary);
+  font: 11px/1.8 Consolas, monospace;
+  letter-spacing: 0.06em;
+  background: var(--lg-glass-well);
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+
+.deck-frame > h3 {
+  font-size: 1.26em;
+  line-height: 1.4;
+  color: var(--lg-accent-ink);
+  margin: 0 0 0.6em;
+}
+
+.deck-sub {
+  color: var(--lg-ink-secondary);
+  margin-bottom: 1em;
+}
+
+.deck-frame .paper-header {
+  margin: 20px auto 0;
+  border: none;
+}
+
+.deck-block,
+.deck-exampleblock,
+.deck-alertblock {
+  margin: 12px 0;
+  padding: 11px 15px;
+  border-radius: 11px;
+  background: var(--lg-glass-well);
+  border: 1px solid var(--lg-hairline);
+  border-left: 3.5px solid var(--lg-accent);
+}
+
+.deck-alertblock {
+  border-left-color: var(--danger);
+}
+
+.deck-exampleblock {
+  border-left-color: #2f9e44;
+}
+
+.deck-columns {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr));
+}
+
+.deck-columns > * {
+  min-width: 0;
+}
+
+/* Source Editor Liquid Glass Island (120fps Optical Translucent Surface + Recessed Frosted Gutter) */
+.source-host {
+  position: relative;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--lg-glass-editor);
+}
+
+.source-host::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 1px 0 var(--lg-rim-top);
+  z-index: 3;
+}
+
+.source-gutter {
+  width: 46px;
+  background: var(--lg-glass-gutter);
+  border-right: 1px solid var(--lg-hairline);
+  padding-inline: 1px 6px;
+  color: var(--lg-ink-tertiary);
+}
+
+.source-textarea {
+  background: transparent;
+  color: var(--lg-ink);
+}
+
+.source-textarea,
+.source-mirror {
+  padding-inline: 12px;
+}
+
+#left-pane .source-textarea {
+  padding-top: 12px;
+}
+
+::highlight(tex-position) {
+  background-color: rgba(255, 191, 56, 0.55);
+  color: #152524;
+  text-decoration: underline 2px #e09112;
+}
+
+.source-textarea::selection {
+  background: rgba(255, 196, 77, 0.58);
+  color: var(--lg-ink);
+}
+
+.jump-pulse {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  background: rgba(255, 194, 54, 0.46);
+  box-shadow:
+    inset 0 -2px #e19516,
+    0 0 12px rgba(255, 194, 54, 0.35);
+  border-radius: 5px;
+  animation: jump-glow 1.5s ease-out forwards;
+}
+
+@keyframes jump-glow {
+  0%, 35% { opacity: 1; }
+  55% { opacity: 0.35; }
+  68% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+.resize-clip {
+  overflow-x: clip;
+  min-width: 0;
+}
+
+.reader-scroll.resize-clip {
+  overflow-x: hidden;
+}
+
+.resize-preview {
+  transform-origin: left top;
+  will-change: transform;
+  min-width: 0;
+}
+
+.reader-paper.resize-preview {
+  margin-inline: 0;
+}
+
+/* ---------- Right Floating Island: AI Review & Annotations ---------- */
+.right-pane {
+  width: clamp(256px, 22vw, 364px);
+  min-width: 225px;
+  max-width: min(640px, 45vw);
+  border-radius: 18px;
+  background: var(--lg-glass-panel);
+  border: 1px solid var(--lg-hairline);
+  box-shadow: var(--lg-shadow-island);
+  overflow: hidden;
+}
+
+/* ---------- Floating Overlays: Settings, Compile, Find Bar, Tooltip, Toasts ---------- */
+#settings {
+  color: var(--lg-ink);
+  background: var(--lg-glass-hud);
+  border: 1px solid var(--lg-hairline-strong);
+  border-radius: 22px;
+  width: min(504px, 94vw);
+  padding: 24px 26px;
+  box-shadow: var(--lg-shadow-hud);
+}
+
+#settings h2 {
+  margin: 0 0 14px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+#settings .settings-section-title {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--lg-ink-secondary);
+  margin: 0 0 8px;
+}
+
+#settings label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-top: 1px solid var(--lg-hairline);
+  border-bottom: 1px solid var(--lg-hairline);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+#settings input[type="range"] {
+  flex: 1;
+  accent-color: var(--lg-accent);
+  cursor: pointer;
+}
+
+#font-value {
+  min-width: 42px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--lg-accent-ink);
+}
+
+#font-sample {
+  height: 108px;
+  contain: strict;
+  display: grid;
+  align-content: center;
+  text-align: center;
+  background: var(--lg-paper-sheet);
+  border: 1px solid var(--lg-hairline);
+  box-shadow: inset 0 1px 0.5px var(--lg-rim-top);
+  border-radius: 14px;
+  padding: 10px 14px;
+  margin: 14px 0 16px;
+  font: 16px/1.45 Georgia, "SimSun", serif;
+  overflow: hidden;
+}
+
+#font-sample [lang="zh-CN"] {
+  font-family: "SimSun", "Songti SC", serif;
+}
+
+#font-sample [lang="en"] {
+  font-family: Georgia, "Times New Roman", serif;
+  color: var(--lg-ink-secondary);
+}
+
+#settings form {
+  display: flow-root;
+}
+
+#settings form > .btn-primary {
+  float: right;
+  padding: 8px 22px;
+  border-radius: 11px;
+}
+
+/* Compile Modal Liquid Glass */
+.modal-backdrop {
+  background: var(--lg-backdrop-scrim);
+  animation: lgFadeIn 0.14s ease;
+}
+
+#compile-backdrop .compile-dialog,
+.modal-dialog {
+  width: min(720px, 94vw);
+  max-height: 86vh;
+  border-radius: 22px;
+  background: var(--lg-glass-hud);
+  border: 1px solid var(--lg-hairline-strong);
+  box-shadow: var(--lg-shadow-hud);
+  overflow: hidden;
+  animation: lgDialogPop 0.18s var(--lg-spring);
+}
+
+.compile-dialog .modal-head {
+  padding: 0 20px;
+  background: transparent;
+  border-bottom: 1px solid var(--lg-hairline);
+}
+
+#compile-title {
+  font-size: 16.5px;
+  font-weight: 700;
+  padding: 15px 0;
+}
+
+.compile-dialog .compile-body {
+  padding: 20px 22px;
+  min-height: min(210px, 44vh);
+  display: block;
+}
+
+.compile-dialog .compile-section {
+  border: 0;
+  background: none;
+  padding: 0;
+  gap: 16px;
+}
+
+.compile-dialog .aux-section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--lg-hairline);
+  border-radius: 0;
+  gap: 10px;
+}
+
+.compile-dialog :is(.compile-row, .compile-actions-row, .aux-controls) {
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.compile-dialog select {
+  flex: 1;
+  min-width: 150px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--lg-hairline-strong);
+  background: var(--lg-glass-input);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.compile-dialog .btn {
+  padding: 7px 14px;
+  border-radius: 10px;
+}
+
+.compile-dialog .compile-status-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.compile-dialog .compile-log-details {
+  padding-top: 12px;
+  border-top: 1px solid var(--lg-hairline);
+}
+
+.compile-dialog .compile-log-pre {
+  border-radius: 12px;
+  background: var(--lg-glass-well);
+  border: 1px solid var(--lg-hairline);
+}
+
+.compile-dialog .modal-foot {
+  padding: 10px 20px;
+  background: var(--lg-glass-well);
+  border-top: 1px solid var(--lg-hairline);
+  gap: 10px;
+}
+
+.compile-dialog .export-meta {
+  overflow-wrap: anywhere;
+}
+
+.compile-dialog .aux-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.compile-dialog .aux-controls {
+  display: flex;
+  flex: 1;
+  min-width: min(100%, 308px);
+}
+
+.compile-dialog #btn-clean-aux {
+  color: var(--danger);
+  border: 1px solid var(--lg-hairline-strong);
+  background: var(--lg-glass-card);
+}
+
+.compile-dialog .aux-list-preview {
+  background: var(--lg-glass-well);
+  border: 1px solid var(--lg-hairline);
+  padding: 10px 13px;
+  border-radius: 12px;
+}
+
+.compile-dialog .aux-pills {
+  max-height: min(16vh, 135px);
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+.compile-dialog .aux-pill {
+  background: none;
+  border: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  padding: 4px;
+}
+
+/* Floating Find & Replace Liquid Glass HUD */
+.find-bar {
+  top: 64px;
+  right: 22px;
+  border-radius: 16px;
+  padding: 9px 12px;
+  background: var(--lg-glass-hud);
+  backdrop-filter: var(--lg-blur-small-hud);
+  border: 1px solid var(--lg-hairline-strong);
+  box-shadow: var(--lg-shadow-hud);
+  animation: lgDialogPop 0.18s var(--lg-spring);
+}
+
+.find-input {
+  border-radius: 9px;
+  background: var(--lg-glass-input);
+  border: 1px solid var(--lg-hairline-strong);
+  padding: 6px 10px;
+}
+
+.find-input:focus {
+  border-color: var(--lg-accent);
+  box-shadow: 0 0 0 3px var(--lg-accent-tint);
+}
+
+/* Reference & Citation Optical Lens Tooltip */
+.ref-tooltip {
+  border-radius: 14px;
+  padding: 11px 14px;
+  background: var(--lg-glass-hud);
+  backdrop-filter: var(--lg-blur-small-hud);
+  border: 1px solid var(--lg-hairline-strong);
+  box-shadow: var(--lg-shadow-hud);
+}
+
+.selection-popover {
+  background: var(--lg-glass-hud);
+  backdrop-filter: var(--lg-blur-small-hud);
+  border: 1px solid var(--lg-hairline-strong);
+  box-shadow: var(--lg-shadow-hud);
+}
+
+/* Apple Dynamic Island Capsule Toasts */
+.toast {
+  background: rgba(20, 25, 38, 0.90);
+  backdrop-filter: var(--lg-blur-small-hud);
+  color: #ffffff;
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 16px 38px -8px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.28);
+  transform: translateY(12px) scale(0.94);
+  transition:
+    opacity 0.24s var(--lg-ease-out),
+    transform 0.28s var(--lg-spring);
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.toast-error {
+  background: rgba(196, 44, 56, 0.88);
+  border-color: rgba(255, 190, 195, 0.32);
+}
+
+/* ---------- Container & Viewport Responsive Rules ---------- */
+.source-host,
+.reader-scroll {
+  container-type: inline-size;
+}
+
+@container (max-width: 370px) {
+  .source-gutter {
+    width: 36px;
+  }
+  .source-textarea,
+  .source-mirror {
+    padding-inline: 6px;
+  }
+}
+
+@container (max-width: 420px) {
+  .reader-paper .deck-frame {
+    padding: 10px 12px 14px;
+    margin: 10px 0 16px;
+  }
+  .deck-frame > small {
+    display: inline-block;
+    float: none;
+    line-height: 1.4;
+    margin-bottom: 6px;
+  }
+  .deck-frame .paper-header {
+    margin: 8px 0;
+    padding: 0;
+  }
+  .reader-paper .deck-frame h3 {
+    font-size: 1.08em;
+  }
+  .reader-paper .deck-frame .paper-title {
+    font-size: 1.2em;
+  }
+  .reader-paper .tex-list {
+    padding-left: 1.3em;
+  }
+}
+
+html[data-maximized="1"] .app-shell {
+  padding: 6px 8px 8px;
+  gap: 7px;
+}
+
+@media (max-width: 1390px) {
+  .topbar .btn,
+  .topbar .seg-btn {
+    padding-inline: 7px;
+  }
+  .topbar-left .brand-name,
+  .topbar .source-cursor-pos {
+    display: none;
+  }
+}
+
+@media (max-width: 1310px) {
+  .topbar .undo-group .btn span {
+    display: none;
+  }
+  .topbar .undo-group .btn {
+    padding: 0 7px;
+  }
+  #save-file {
+    width: 74px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .nav-sidebar:has(~ .left-pane[data-mode="split"]) {
+    width: 164px;
+  }
+  .nav-ws-bar {
+    padding-inline: 8px;
+  }
+  .left-pane[data-mode="split"] .reader-paper {
+    padding-inline: 12px;
+  }
+}
+
+@media (max-width: 1050px) {
+  .topbar .brand,
+  .topbar .divider-v,
+  .prefs-text {
+    display: none;
+  }
+  .topbar .btn,
+  .topbar .seg-btn {
+    padding-inline: 5px;
+  }
+  .topbar-left {
+    flex-basis: 60px;
+  }
+}
+
+@media (max-width: 990px) {
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: 5px;
+  }
+  .topbar-left {
+    order: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .topbar-win {
+    order: 2;
+    margin-left: auto;
+  }
+  .topbar-win .win-sep {
+    display: none;
+  }
+  .topbar-right {
+    order: 3;
+    flex: 1 1 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .topbar-left .source-cursor-pos {
+    display: inline;
+  }
+}
