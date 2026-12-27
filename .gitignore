@@ -18,6 +18,7 @@
 *.synctex.gz
 user_prefs.json
 .tex-annotator-snapshots/
+.tex-annotator/
 __pycache__/
 *.py[cod]
 *.exe

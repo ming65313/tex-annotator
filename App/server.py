@@ -156,11 +156,11 @@ def make_handler(state: AppState):
             with state.lock:
                 project_meta = collect_project_context(file_path, state.ws.root, state.project["main"])
                 prefs = state.prefs.update(
-                    lastFile=str(file_path.resolve()),
-                    lastRoot=str(state.ws.root),
+                    lastFile=state.ws.to_rel(file_path),
+                    lastRoot=".",
                 )
                 df = (prefs.get("defaultFile") or "").strip()
-                is_default = bool(df and Path(df).resolve() == file_path.resolve())
+                is_default = bool(df and (state.ws.root / df).resolve() == file_path.resolve())
                 rec_recipe = detect_recommended_recipe(file_path)
             project_meta["mainFile"] = state.project["main"]
             info["project"] = project_meta
@@ -251,7 +251,7 @@ def make_handler(state: AppState):
                         raw_df = (body.get("defaultFile") or "").strip()
                         if raw_df:
                             resolved_df = state.ws.resolve_safe(raw_df)
-                            patch["defaultFile"] = str(resolved_df)
+                            patch["defaultFile"] = state.ws.to_rel(resolved_df)
                         else:
                             patch["defaultFile"] = ""
                     if "compileRecipe" in body:
@@ -297,7 +297,7 @@ def make_handler(state: AppState):
                     rel = (body.get("path") or "").strip()
                     scope = (body.get("scope") or "stem").strip()
                     file_path = state.ws.resolve_safe(rel)
-                    res = clean_aux_files(file_path, scope=scope)
+                    res = clean_aux_files(file_path, scope=scope, expected=body.get("expected", []))
                     self._send_json(res)
                     return
 

@@ -18,13 +18,15 @@ def main():
     p.add_argument('--suggest',default='')
     args=p.parse_args()
     f=Path(args.file).resolve(strict=True)
-    for path in desktop.BASE.glob('*/meta.json'):
-        meta=desktop.read(path.parent)
-        root=desktop.paper(meta).resolve()
-        if f.is_relative_to(root):break
-    else:raise ValueError('仅接受当前桌面版内部项目的 .tex 文件')
-    rel=f.relative_to(root).as_posix()
-    h=desktop.History(path.parent,root,meta)
+    with desktop.library_lock():
+        records,_,_=desktop.scan()
+        for root,meta in records.values():
+            if f.is_relative_to(root):break
+        else:raise ValueError('仅接受当前桌面版内部项目的 .tex 文件')
+        rel=f.relative_to(root).as_posix()
+        if f.suffix.lower()!='.tex':raise ValueError('请选择 TeX 源文件')
+        h=desktop.History(root/desktop.PRIVATE,root,meta)
+        h.path(rel)
     with h.lock(cli=True):
         if args.command=='list':
             groups=[r for r in h.rounds if r['file']==rel]

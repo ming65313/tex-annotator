@@ -48,14 +48,15 @@ class PrefsStore:
     def resolve_startup_file(self) -> tuple[Path | None, str]:
         """Return (target_tex_path, source) where source is 'default' | 'last' | 'none'."""
         prefs = self.load()
+        root = self.path.parent.parent if self.path.parent.name == ".tex-annotator" else self.path.parent
         df = (prefs.get("defaultFile") or "").strip()
         if df:
-            p = Path(df)
+            p = root / df
             if p.is_file():
                 return p.resolve(), "default"
         lf = (prefs.get("lastFile") or "").strip()
         if lf:
-            p = Path(lf)
+            p = root / lf
             if p.is_file():
                 return p.resolve(), "last"
         return None, "none"

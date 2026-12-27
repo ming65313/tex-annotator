@@ -1,6 +1,6 @@
 """Regression checks run entirely in a temporary desktop workspace."""
 from pathlib import Path
-import sys, tempfile, subprocess
+import sys, tempfile, subprocess, shutil, json
 sys.path.insert(0,str(Path(__file__).parent.resolve()))
 import desktop as d
 
@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory(dir=d.APP/"build") as temp:
     original=before()
     def new(scope):
         m=d.command(dict(action="create",name="项目甲",source=str(f),scope=scope))
-        folder=d.BASE/m["id"]
+        folder=d.paper(m)/d.PRIVATE
         paper=d.paper(m)
         state=d.AppState(paper,prefs=d.PrefsStore(folder))
         state.project=m
@@ -47,7 +47,10 @@ with tempfile.TemporaryDirectory(dir=d.APP/"build") as temp:
     def work(action,**opts):
         return call("POST","work",action=action,file="main.tex",**opts)
     from backend.history import History
-    history=History(d.BASE/key,a,d.read(d.BASE/key))
+    history=History(a/d.PRIVATE,a,d.read(a/d.PRIVATE))
+    assert not d.BASE.exists()
+    assert h.handle(dict(method="GET",url="/api/file?path=.tex-annotator/meta.json"))["status"]==403
+    assert not any(d.PRIVATE in name for name in history.files())
     rid=work("new",name="测试轮次")["id"]
     with history.lock(cli=True):
         ids=history.append(rid,"main.tex",[dict(action="replace",quote="Beta test.",suggest="Gamma test.",body="AI 核验")])
@@ -71,6 +74,7 @@ with tempfile.TemporaryDirectory(dir=d.APP/"build") as temp:
     assert restored["batch"]==rid and restored["roundNumber"]==1 and restored["status"]=="accepted"
     fork=work("fork",version=v,name="分支")
     assert (d.paper(fork)/"main.tex").read_bytes()==(a/"main.tex").read_bytes()
+    assert (d.paper(fork)/d.PRIVATE/"history"/"index.json").is_file()
     assert len(work("legacyNotes")["notes"])==1
     # Confirm overlap, stale revisions and partial matches never change any file.
     def expect_error(fn):
@@ -117,9 +121,72 @@ with tempfile.TemporaryDirectory(dir=d.APP/"build") as temp:
     work("restore",version=v)
     for action in ("pin","rename","archive"):
         d.command(dict(action=action,id=key,name="修改名称"))
-    assert d.read(d.BASE/key)["archived"] and d.read(d.BASE/key)["pinned"]
+    assert d.read(a/d.PRIVATE)["archived"] and d.read(a/d.PRIVATE)["pinned"]
     if "--compile" in sys.argv:
         r=call("POST","compile",path="sections/test.tex",recipe="xelatex",useMainFile=True)
         assert r["ok"] and r["compiledFile"]=="main.tex",str(r)[-800:]
+    def contents(root):
+        return {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+    archive = dict(id=key, name="修改名称")
+    active = d.command(dict(action="create", name="仍在使用"))
+    expect_error(lambda: d.command(dict(action="trash",id=active["id"],name=active["name"])))
+    expect_error(lambda: d.command(dict(action="trash",id=key,name="旧名称")))
+    record = a/d.PRIVATE
+    snapshot = contents(a), contents(record)
+    d.command(dict(archive, action="trash"))
+    assert not a.exists() and not record.exists()
+    assert [p["id"] for p in d.command(dict(action="list")) if p["trashed"]] == [key]
+    expect_error(lambda: d.command(dict(archive, action="purge")))
+    a.mkdir()
+    expect_error(lambda: d.command(dict(archive, action="restoreTrash")))
+    a.rmdir()
+    d.command(dict(archive, action="restoreTrash"))
+    assert snapshot == (contents(a), contents(record))
+    d.command(dict(archive, action="trash"))
+    d.command(dict(archive, action="purge", confirm=key))
+    assert not (d.trash_root()/key).exists() and not a.exists() and not record.exists()
+    assert d.paper(active).exists() and b.exists()
+    rows=lambda:d.command(dict(action="list"))
+    # Simulate a pre-migration project, including history and layout.
+    old=d.paper(active)
+    location=old/d.PRIVATE
+    (location/"layout.json").write_text('{"file":"main.tex"}')
+    backup=contents(location)
+    d.BASE.mkdir(exist_ok=True, parents=True)
+    legacy=d.BASE/active["id"]
+    location.rename(legacy)
+    assert any(r["id"]==active["id"] for r in rows())
+    assert not legacy.exists() and contents(location)==backup
+    # Copy the folder, then rename and remove the original entirely.
+    copy=shutil.copytree(old,d.library()/"复制件")
+    rows()
+    dup=d.read(copy/d.PRIVATE)
+    assert dup["id"]!=active["id"] and dup["directory"]==copy.name
+    assert contents(copy/d.PRIVATE/"history")==contents(location/"history")
+    d.command(dict(action="pdfLocator",id=active["id"]))
+    assert d.read(legacy)==dict(pdfLocator=True,directory=old.name)
+    bridge=History(legacy,old,d.read(legacy))
+    assert bridge.base==old/d.PRIVATE/"history"
+    with bridge.lock(cli=True):
+        bridge.submit("PDF test",{"main.tex":[dict(action="replace",quote="Introduction",suggest="New title",body="test")]})
+    assert not (legacy/"history").exists()
+    assert next(row for row in rows() if row.get("id")==active["id"])["pending"]==1
+    moved=old.rename(d.library()/"已改名")
+    rows()
+    assert d.read(legacy)["directory"]==moved.name
+    assert d.read(moved/d.PRIVATE)["id"]==active["id"]
+    moved.rename(t/"outside")
+    assert not any(r.get("id")==active["id"] for r in rows())
+    assert not legacy.exists()
+    assert (t/"outside"/"main.tex").is_file()
+    assert (t/"outside"/d.PRIVATE/"layout.json").is_file()
+    imported=d.command(dict(action="create",name="导入副本",source=str(t/"outside"/"main.tex")))
+    assert next(r for r in rows() if r.get("id")==imported["id"])["pending"]==1
+    assert imported["id"]!=active["id"]
+    assert contents(d.paper(imported)/d.PRIVATE/"history")==contents(t/"outside"/d.PRIVATE/"history")
+    assert (d.paper(imported)/d.PRIVATE).stat().st_file_attributes & 2
+    assert all(not r.get("invalid") for r in rows())
+    assert not any(d.PRIVATE in n for v in json.loads((copy/d.PRIVATE/"history/index.json").read_bytes())["versions"] for n in v["snap"]["files"])
+    print("PASS: self-contained storage, legacy migration, copy, rename, deletion, PDF locator, archive and restore")
     assert before()==original
     print("PASS: imports, snapshots, annotations, AI, edits, isolation, metadata, source integrity",sys.argv[1:])

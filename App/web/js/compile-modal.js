@@ -77,7 +77,7 @@ export class CompileModal {
                     <option value="stem">仅与当前文件同名</option>
                     <option value="dir">当前文件夹全部辅助文件</option>
                   </select>
-                  <button class="btn btn-sm btn-ghost" id="btn-clean-aux" disabled>清理所列文件</button>
+                  <button class="btn btn-sm btn-ghost" id="btn-clean-aux" disabled>清理所列文件…</button>
                 </div>
               </div>
               <div id="aux-list-preview" class="aux-list-preview">正在扫描辅助文件...</div>
@@ -90,6 +90,29 @@ export class CompileModal {
           </div>
         </div>
       </div>
+      <dialog class="aux-confirm" aria-labelledby="aux-confirm-title" aria-describedby="aux-confirm-note">
+        <div class="aux-confirm-header">
+          <span class="aux-clean-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor"
+                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7"/>
+            </svg>
+          </span>
+          <div>
+            <h2 id="aux-confirm-title">清理辅助文件？</h2>
+            <p class="aux-confirm-scope"></p>
+          </div>
+        </div>
+        <div class="aux-confirm-preview">
+          <div class="aux-confirm-total"></div>
+          <ul aria-label="待清理文件"></ul>
+        </div>
+        <p id="aux-confirm-note">将保留源码、PDF、参考文献库和审阅记录。<span hidden></span></p>
+        <form method="dialog">
+          <button type="submit" value="cancel" autofocus>取消</button>
+          <button type="submit" value="clean"></button>
+        </form>
+      </dialog>
     `;
     this.root.appendChild(wrap);
 
@@ -102,6 +125,7 @@ export class CompileModal {
     this.diagsEl = wrap.querySelector('#compile-diags');
     this.logDetails = wrap.querySelector('#compile-log-details');
     this.logPre = wrap.querySelector('#compile-log-pre');
+    this.auxConfirm = wrap.querySelector('.aux-confirm');
     this.auxScopeSel = wrap.querySelector('#aux-scope');
     this.cleanAuxBtn = wrap.querySelector('#btn-clean-aux');
     this.auxPreviewEl = wrap.querySelector('#aux-list-preview');
@@ -177,6 +201,7 @@ export class CompileModal {
   }
 
   close() {
+    if (this.auxConfirm.open) this.auxConfirm.close('cancel');
     this.backdrop.hidden = true;
   }
 
@@ -255,6 +280,7 @@ export class CompileModal {
   async _refreshAux() {
     if (!this.currentFile) return;
     const scan=this.scan=Symbol();
+    this.auxSnapshot = null;
     this.cleanAuxBtn.disabled=true;
     this.auxPreviewEl.textContent = "正在扫描辅助文件…";
     if(this.isCompiling){this.auxPreviewEl.textContent='编译结束后将重新扫描。';return}
@@ -267,6 +293,7 @@ export class CompileModal {
         this.auxPreviewEl.innerHTML = '<span class="aux-empty">当前没有需要清理的辅助文件。</span>';
         return;
       }
+      this.auxSnapshot = {files, totalBytes: res.totalBytes, path: this.currentFile, scope: this.auxScopeSel.value};
       const pills = files
         .map((f) => `<span class="aux-pill" title="${formatBytes(f.size)}">${escapeHtml(f.name)}</span>`)
         .join('');
@@ -280,13 +307,43 @@ export class CompileModal {
     }
   }
 
+  _confirmCleanup({files, totalBytes, path, scope}) {
+    const dialog = this.auxConfirm;
+    const slash = path.lastIndexOf('/');
+    const target = scope === 'stem' ? path : path.slice(0, slash + 1) || '项目根目录';
+    dialog.querySelector('.aux-confirm-scope').textContent =
+      scope === 'stem' ? `仅清理与 ${target} 同名的文件` : `清理整个文件夹 · ${target}`;
+    dialog.querySelector('.aux-confirm-total').textContent =
+      `${files.length} 个文件 · 可释放 ${formatBytes(totalBytes)}`;
+    dialog.querySelector('ul').replaceChildren(...files.map(({name, size}) => {
+      const row = document.createElement('li');
+      const label = document.createElement('span');
+      const bytes = document.createElement('span');
+      label.textContent = name;
+      bytes.textContent = formatBytes(size);
+      row.append(label, bytes);
+      return row;
+    }));
+    const note = dialog.querySelector('#aux-confirm-note span');
+    note.hidden = !files.some(f => /\.bbl$/i.test(f.name));
+    note.textContent = '清理 .bbl 后，可能需要重新运行 BibTeX 或 Biber。';
+    dialog.querySelector('[value="clean"]').textContent = `清理 ${files.length} 个文件`;
+    // Escape leaves returnValue untouched, so reset it on every opening.
+    dialog.returnValue = 'cancel';
+    dialog.showModal();
+    return new Promise(resolve => {
+      dialog.addEventListener('close', () => resolve(dialog.returnValue === 'clean'), {once: true});
+    });
+  }
+
   async _cleanAux() {
-    if (!this.currentFile) return;
-    if(this.isCompiling||this.cleaning)return;
-    if(!confirm('确定清理列表中的辅助文件？包括 .bbl 在内的文件可能需要重新编译生成。'))return;
+    const snapshot = this.auxSnapshot;
+    if (!snapshot || this.isCompiling || this.cleaning || this.auxConfirm.open) return;
+    if (!await this._confirmCleanup(snapshot)) return;
+    if (snapshot !== this.auxSnapshot || this.isCompiling || this.backdrop.hidden) return;
     this.cleaning=this.versionBtn.disabled=this.cleanAuxBtn.disabled=this.auxScopeSel.disabled=this.runBtn.disabled=true;
     try {
-      const res = await api.cleanAux(this.currentFile, this.auxScopeSel.value);
+      const res = await api.cleanAux(snapshot.path, snapshot.scope, snapshot.files);
       if (res.errors?.length) {
         this.onToast?.(`已清理 ${res.removedCount} 个文件，另有 ${res.errors.length} 个清理失败`, 'error');
       } else if (res.removedCount > 0) {

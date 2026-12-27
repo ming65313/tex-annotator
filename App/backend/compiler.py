@@ -332,8 +332,10 @@ def list_aux_files(tex_file: Path, scope: str = "stem") -> list[dict[str, Any]]:
     return found
 
 
-def clean_aux_files(tex_file: Path, scope: str = "stem") -> dict[str, Any]:
+def clean_aux_files(tex_file: Path, scope: str = "stem", *, expected=None) -> dict[str, Any]:
     targets = list_aux_files(tex_file, scope=scope)
+    if expected is not None and expected != [[item["name"], item["size"]] for item in targets]:
+        raise ValueError("文件列表已变化，请核对刷新后的列表再清理。")
     removed: list[str] = []
     freed_bytes = 0
     errors: list[str] = []

@@ -2,11 +2,11 @@
 
 **在 LaTeX 原文旁审阅 AI 的修改建议，逐条决定哪些改动写入项目。**
 
-Windows x64 · v1.0 · 中文界面 · [English](docs/README.en.md)
+Windows x64 · v1.1 · 中文界面 · [English](docs/README.en.md)
 
 [使用指南](docs/USER_GUIDE.md) · [AI 审读协议](App/AI_ANNOTATION_GUIDE.md) · [版本说明](CHANGELOG.md) · [从源码构建](docs/BUILD.md)
 
-![TeX Annotator v1.0 液态玻璃示例项目（琥珀琉璃主题）。左侧显示文章大纲，中间阅读随机游走的定义与公式，右侧对照 AI 建议补充的有限性假设。](docs/workspace.png)
+![TeX Annotator v1.1 液态玻璃示例项目（琥珀琉璃主题）。左侧显示文章大纲，中间阅读随机游走的定义与公式，右侧对照 AI 建议补充的有限性假设。](docs/workspace.png)
 
 例如，AI 建议给上图中的图论定义补上“有限”条件。点击卡片定位正文与源码，在右侧以 KaTeX 渲染核对原文、理由和修改内容，或点击 **对比前后** 打开左右对照弹窗查看带上下文的精准差异。你可以直接采纳、编辑后采纳或拒绝；处理后页面停在原处，方便检查公式与前后文。
 
@@ -16,11 +16,11 @@ Windows x64 · v1.0 · 中文界面 · [English](docs/README.en.md)
 - **KaTeX 审阅卡片与左右带上下文对比弹窗**：待处理、已采纳、已拒绝卡片均默认以 KaTeX 渲染公式并支持一键切换源码；「对比前后」弹窗自动跟随当前视图模式（阅读模式对比 KaTeX 排版、编辑模式对比 LaTeX 行级源码、双栏模式默认对比阅读），自带上下文与公式内部精准差异高亮，已拒绝条目以「绿（保留原文）/ 橙（未采纳建议）」区分。
 - **长文极速引擎**：单次启动合并接口、首屏优先分帧流式 KaTeX 水合、视图切换布局保活、视口级排版与零抖动卡片跳转，长篇学术论文开篇、切换视图与逐条审阅均流畅跟手。
 
-![TeX Annotator v1.0 双栏联动与紫霞星云暗色液态玻璃主题](docs/split-twilight.png)
+![TeX Annotator v1.1 双栏联动与紫霞星云暗色液态玻璃主题](docs/split-twilight.png)
 
 ## 开始使用
 
-1. 在 [GitHub Releases](https://github.com/ming65313/tex-annotator/releases) 中找到 **v1.0**，下载附件 `TeX-Annotator-v1.0-win-x64.zip`。GitHub 自动生成的 Source code 压缩包仅供开发。
+1. 在 [GitHub Releases](https://github.com/ming65313/tex-annotator/releases) 中找到 **v1.1**，下载附件 `TeX-Annotator-v1.1-win-x64.zip`。GitHub 自动生成的 Source code 压缩包仅供开发。
 2. 完整解压到有写入权限的文件夹，双击根目录的 `TeXAnnotator.exe`。保留旁边的 `App` 文件夹。
 3. 在项目库选择 **新建项目**，或选择 **导入项目** 并指定主 `.tex` 文件。
 4. 在 **阅读、编辑、双栏** 之间切换。双栏中双击正文或源码，可在另一栏定位。按 `Ctrl+S` 保存。
@@ -50,7 +50,7 @@ Windows x64 · v1.0 · 中文界面 · [English](docs/README.en.md)
 
 ## 备份与迁移
 
-关闭所有窗口，**同时备份 `Projects` 和 `App/Data/Projects`**。前者存放正文与附件，后者保存项目索引、审阅记录和版本历史。只复制正文会丢失审阅进度。迁移或重装时先在新目录解压，再按原相对路径迁入这两个目录即可。
+关闭所有项目窗口，**复制整个项目文件夹，包括隐藏的 .tex-annotator 目录**。将其放入另一份支持自包含存储的程序的 Projects 目录即可。批注、版本历史和阅读布局随项目一起迁移。投稿或分享论文时，请排除 .tex-annotator，里面可能保留历史原文和批注。
 
 ## 参与开发
 

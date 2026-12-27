@@ -141,8 +141,17 @@ def diff(a,b):
 
 class History:
     def __init__(self,folder,root,meta):
-        self.folder=folder
         self.root=root.resolve()
+        if meta.get("pdfLocator") is True:
+            # Older PDF feedback scripts pass the disposable location hint as a record.
+            pid=folder.name
+            folder=self.root/".tex-annotator"
+            if folder.resolve()!=folder or meta.get("directory")!=self.root.name:
+                raise ValueError("PDF 关联目录已变化，请重新打开项目")
+            meta=json.loads((folder/"meta.json").read_bytes())
+            if meta.get("id")!=pid:
+                raise ValueError("PDF 关联项目不匹配")
+        self.project_id=meta['id']
         self.main=meta['main']
         self.base=folder/'history'
         self.base.mkdir(exist_ok=True,parents=True)
@@ -154,6 +163,8 @@ class History:
 
     def path(self,rel):
         p=self.root/rel
+        if any(part.rstrip(' .').lower()=='.tex-annotator' for part in Path(rel).parts):
+            raise ValueError('项目内部数据不可作为源文件')
         if not p.resolve().is_relative_to(self.root) or p.resolve()!=p or ':' in rel or '..' in Path(rel).parts or Path(rel).is_absolute():
             raise ValueError('非法项目路径')
         return p
@@ -176,7 +187,7 @@ class History:
         if not self.root.is_dir():raise ValueError('项目目录已移动，已停止写入')
         for parent,dirs,files in os.walk(self.root,onerror=fail):
             d=Path(parent)
-            dirs[:]=[v for v in dirs if v not in ('.git','.tex-annotator-snapshots','__pycache__') and not (d/v).is_symlink() and not (d/v).is_junction()]
+            dirs[:]=[v for v in dirs if v.lower() not in ('.git','.tex-annotator','.tex-annotator-snapshots','__pycache__') and not (d/v).is_symlink() and not (d/v).is_junction()]
             for name in files:
                 f=d/name
                 if f.is_symlink() or name.endswith(('.tmp_save','.tmp','.synctex.gz','.aux','.log','.fls','.fdb_latexmk','.toc','.out','.blg','.bcf','.run.xml')):continue
@@ -205,7 +216,9 @@ class History:
                 if not self.index.exists():
                     if cli:raise ValueError('请先在桌面软件中打开项目')
                     self.rounds=[]
-                    for f in self.root.rglob('*.tex.annotations.json'):
+                    for name in self.files():
+                        if not name.lower().endswith('.tex.annotations.json'):continue
+                        f=self.root/name
                         try:
                             rel=f.relative_to(self.root).as_posix()[:-len('.annotations.json')]
                             text=self.path(rel).read_text('utf8')
@@ -479,8 +492,10 @@ class History:
         import sqlite3
         from contextlib import closing
         app=Path(__file__).resolve().parents[1]
-        edition='desktop' if app.parent.name.endswith('-desktop') else 'portable'
-        reader=app.parent.parent/'pdf-annotator'
+        edition=app.parent.name
+        suffix=edition[len('tex-annotator'):] if edition.startswith('tex-annotator') else ''
+        reader=app.parent.parent/('pdf-annotator'+suffix)
+        if not (reader/'PDFAnnotator.exe').is_file():reader=app.parent.parent/'pdf-annotator'
         db=reader/'Data'/'library.sqlite'
         if os.getenv('TEX_DESKTOP_TEST')=='1':db=reader/'App'/'build'/'test'/'library.sqlite'
         if not db.is_file():return reader,[]
@@ -489,7 +504,7 @@ class History:
             rows=con.execute("""select v.id as pdf,v.at as time,d.entry,v.n,
                 (select count(*) from marks m where m.v=v.id and m.kind='polish') as notes
                 from docs d join versions v on v.doc=d.id where d.project=? and d.edition=? order by v.at desc""",
-                (self.folder.name,edition))
+                (self.project_id,edition))
             return reader,[dict(row) for row in rows]
 
     def open_pdf(self,key):
@@ -615,12 +630,12 @@ class History:
         return {}
 
     def fork(self,snap,name):
-        from desktop import save
+        from desktop import save,init_record
         pid=uid()[:12]
-        folder=self.folder.parent/pid
         dest=self.root.parent/('Project ['+pid[:6]+']')
         dest.mkdir()
         try:
+            folder=init_record(dest)
             for rel,key in snap['files'].items():
                 self.path(rel)
                 write(dest/rel,self.get(key))

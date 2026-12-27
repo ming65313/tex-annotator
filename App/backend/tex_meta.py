@@ -420,7 +420,8 @@ def collect_project_context(target_file: Path, workspace_root: Path, main: str |
 
     def walk(f: Path) -> None:
         rf = f.resolve()
-        if not rf.is_relative_to(ws) or rf in seen_set or not rf.is_file():
+        if (not rf.is_relative_to(ws) or rf in seen_set or not rf.is_file()
+                or ".tex-annotator" in rf.relative_to(ws).as_posix().lower().split("/")):
             return
         seen_set.add(rf)
         try:
@@ -460,7 +461,9 @@ def collect_project_context(target_file: Path, workspace_root: Path, main: str |
 
         for bname in meta["bib_refs"]:
             bcand = f.parent / (bname if bname.endswith(".bib") else f"{bname}.bib")
-            if bcand.resolve().is_relative_to(ws) and bcand.is_file():
+            resolved = bcand.resolve()
+            if (resolved.is_relative_to(ws) and bcand.is_file()
+                    and ".tex-annotator" not in resolved.relative_to(ws).as_posix().lower().split("/")):
                 bibitems.update(parse_bibtex_file(bcand, to_rel(bcand)))
 
     # Also check sibling .bib files in main_file's folder if none explicitly referenced

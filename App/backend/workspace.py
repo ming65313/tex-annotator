@@ -17,6 +17,7 @@ IGNORED_DIRS = {
     "venv",
     ".lake",
     ".tex-annotations",
+    ".tex-annotator",
     ".tex-annotator-snapshots",
     "tex-annotator",
     "tex-annotator-portable",
@@ -47,7 +48,9 @@ class WorkspaceManager:
         else:
             p = p.resolve()
         try:
-            p.relative_to(self.root)
+            rel = p.relative_to(self.root)
+            if any(part.rstrip(" .").lower() == ".tex-annotator" for part in rel.parts):
+                raise PermissionError("项目内部数据不可作为源文件")
         except ValueError as exc:
             raise PermissionError(f"Path outside workspace root: {rel_or_abs}") from exc
         return p

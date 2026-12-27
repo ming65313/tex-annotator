@@ -11,7 +11,7 @@ f.write_text(f.read_text('utf8').replace(r'\section{Introduction}',
     r'\begin{align} a &= \frac{\alpha + \beta}{1+x} \\ b &= \sum_{n=1}^{N} n^2 \end{align}'+'\n\n'+
     ('More paragraphs to keep the display far from the heading. \n\n'*30)+
     '\\section{Last}\n\n'+('Last block. \n\n'*40)),encoding='utf8')
-h=d.History(d.BASE/m['id'],f.parent,m)
+h=d.History(f.parent/d.PRIVATE,f.parent,m)
 with h.lock():
     rid=h.run(dict(action='new',name='首轮',file='main.tex'))['id']
 args=[sys.executable,'-B','-X','utf8','scripts/ai_annotate.py','batch','--file',str(f),'--round',rid,'--stdin']

@@ -38,14 +38,52 @@ let projects = [],
   editing,
   kind,
   busy = false;
-window.updateIdle = () => !busy;
+let archiveBusy = false;
+window.updateIdle = () => !busy && !archiveBusy;
 const dialog = $('dialog');
+
+const archiveDialog = $('#archive-confirm');
+const archiveCancel = $('#archive-cancel');
+const archiveAccept = $('#archive-accept');
+archiveCancel.onclick = () => archiveDialog.close();
+archiveDialog.oncancel = e => { if (archiveBusy) e.preventDefault(); };
+
+function archiveFinished() {
+  archiveBusy = false;
+  archiveAccept.disabled = archiveCancel.disabled = false;
+  if (archiveDialog.open) archiveDialog.close();
+}
+
+function archiveAction(project, action) {
+  if (archiveBusy || archiveDialog.open) return;
+  const purge = action === 'purge';
+  const restore = action === 'restoreTrash';
+  $('#archive-title').textContent = purge ? '永久删除此项目？' : restore ? '还原到已归档？' : '移到回收站？';
+  $('#archive-name').textContent = project.name;
+  $('#archive-detail').textContent = purge
+    ? '将永久删除项目库中的整个项目文件夹、批注和版本历史，无法撤销。导入前的原始文件不受影响。'
+    : restore
+    ? '项目文件、批注和版本历史将恢复到原位置。你可以在“已归档”中找到它。'
+    : '项目文件、批注和版本历史将一起移入本应用的回收站，可随时还原。';
+  if (project.missing) $('#archive-detail').textContent += ' 当前主文件缺失，其余文件和历史仍会一并处理。';
+  archiveAccept.textContent = purge ? '永久删除' : restore ? '确认还原' : '移到回收站';
+  archiveAccept.classList.toggle('danger', !restore);
+  archiveAccept.onclick = () => {
+    if (archiveBusy) return;
+    archiveBusy = true;
+    archiveAccept.disabled = archiveCancel.disabled = true;
+    archiveAccept.textContent = '处理中…';
+    send({ action, id: project.id, name: project.name, confirm: purge ? project.id : '' });
+  };
+  archiveDialog.showModal();
+  archiveCancel.focus();
+}
 
 function render() {
   const q = $('#search').value.trim().toLowerCase();
   let rows = projects.filter(
     (p) =>
-      (filter === 'archive' ? p.archived : !p.archived) &&
+      (p.trashed ? filter === 'trash' : filter === (p.archived ? 'archive' : 'all')) &&
       (p.name + ' ' + p.main).toLowerCase().includes(q)
   );
   rows.sort(
@@ -53,7 +91,10 @@ function render() {
       (filter === 'all' ? Number(!!b.pinned) - Number(!!a.pinned) : 0) ||
       a.name.localeCompare(b.name, 'zh-CN', { numeric: true })
   );
-  $('#heading').textContent = filter === 'all' ? '全部项目' : '已归档';
+  $('#heading').textContent = {all:'全部项目', archive:'已归档', trash:'回收站'}[filter];
+  const deleted = projects.filter(p => p.trashed).length;
+  $('#trash-count').textContent = deleted;
+  $('#trash-count').hidden = !deleted;
 
   const statsBar = $('#stats-bar');
   if (statsBar) {
@@ -72,7 +113,7 @@ function render() {
       ? '没有匹配的项目'
       : filter === 'all'
       ? '还没有项目。请从左侧新建或导入项目。'
-      : '这里暂时没有项目';
+      : filter === 'trash' ? '回收站为空' : '这里暂时没有项目';
     $('#list').append(empty);
   }
   rows.forEach((p, idx) => {
@@ -83,7 +124,7 @@ function render() {
       '<button class="open"><b>TeX</b><strong></strong><small></small></button><span class="count"></span><time></time><div class="tools"><button class="pin"></button><button class="rename">改名</button><button class="archive"></button></div>';
     const find = (s) => row.querySelector(s);
     find('strong').textContent = p.name;
-    find('small').textContent = p.main + (p.imported ? '  ·  导入项目' : '');
+    find('small').textContent = (p.missing ? '主文件缺失 · ' : '') + p.main + (p.imported ? '  ·  导入项目' : '');
 
     const countEl = find('.count');
     countEl.textContent = p.warning ? '请检查批注' : p.pending ? `${p.pending} 待审` : '—';
@@ -98,7 +139,7 @@ function render() {
           minute: '2-digit',
         })
       : '—';
-    find('.pin').hidden = filter === 'archive';
+    find('.pin').hidden = filter !== 'all';
     find('.pin').setAttribute('aria-pressed', String(!!p.pinned));
     find('.pin').textContent = p.pinned ? '★' : '☆';
     find('.pin').title = p.pinned ? '取消置顶' : '置顶';
@@ -107,6 +148,24 @@ function render() {
       find('.' + action).onclick = () => send({ action, id: p.id });
     }
     find('.rename').onclick = () => show('rename', p.name, p.id);
+    if (p.invalid) find('.tools').hidden = true;
+    if (p.invalid || p.missing || p.trashed) {
+      find('.open').disabled = true;
+      find('.open').onclick = null;
+    }
+    if (p.trashed) {
+      find('.rename').remove();
+      find('.archive').textContent = '还原';
+      find('.archive').onclick = () => archiveAction(p, 'restoreTrash');
+    }
+    if (p.archived || p.trashed) {
+      const remove = document.createElement('button');
+      remove.className = 'remove-project';
+      remove.textContent = p.trashed ? '永久删除' : '删除';
+      remove.setAttribute('aria-label', remove.textContent + '「' + p.name + '」');
+      remove.onclick = () => archiveAction(p, p.trashed ? 'purge' : 'trash');
+      find('.tools').append(remove);
+    }
     $('#list').append(row);
   });
 }
@@ -123,7 +182,7 @@ function show(type, name = '', id = '', file = '') {
   $('#title').value = name;
   $('article').textContent =
     type === 'import'
-      ? '默认复制主文件所在目录及子目录中的 TeX 文件、参考文献、图片、PDF、旧版批注等。请确认这是项目专用目录。修改保存在项目目录中，原文件保持不变。'
+      ? '默认复制项目源码、参考文献、图片和 PDF。整目录导入自包含项目的主文件时，会一并复制批注和历史。仅导入主文件时不复制项目历史。原目录保持不变。'
       : type === 'blank'
       ? '模板用于生成 main.tex。自定义模板可直接编辑或读取单个 UTF-8 的 .tex 文件，保存后可重复使用。'
       : '只更改项目库中的名称。';

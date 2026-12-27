@@ -61,10 +61,10 @@ export const api = {
       `/api/aux?path=${encodeURIComponent(path)}&scope=${encodeURIComponent(scope)}`
     );
   },
-  cleanAux(path, scope = 'stem') {
+  cleanAux(path, scope, files) {
     return request('/api/aux/clean', {
       method: 'POST',
-      body: JSON.stringify({ path, scope }),
+      body: JSON.stringify({ path, scope, expected: files.map(({name, size}) => [name, size]) }),
     });
   },
 };

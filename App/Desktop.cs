@@ -70,6 +70,7 @@ partial class Desktop : Form {
     static bool testing = Environment.GetEnvironmentVariable("TEX_DESKTOP_TEST")=="1";
     static string data = Path.Combine(app,testing?"build\\test":"Data");
     static Desktop library;
+    static readonly HashSet<string> changingProjects = new HashSet<string>();
     static Dictionary<string, Desktop> windows = new Dictionary<string,Desktop>();
     static JavaScriptSerializer json = new JavaScriptSerializer();
     static EventWaitHandle wake;
@@ -82,7 +83,8 @@ partial class Desktop : Form {
     bool maxHoleActive, maxBtnHover, maxBtnDown, lastZoomed;
     Rectangle maxBtnRect = Rectangle.Empty;
 
-    string Folder {get { return id==null ? data : Path.Combine(data,"Projects",id); }}
+    string Folder {get { return id==null ? data : Path.Combine(paper,".tex-annotator"); }}
+    string BoundsFile {get { return Path.Combine(Folder,"bounds.txt"); }}
     string LayoutFile {get { return Path.Combine(Folder,"layout.json"); }}
 
     // ---------- Win32 & DWM Native Interop ----------
@@ -507,7 +509,8 @@ partial class Desktop : Form {
                 var info=json.Deserialize<Dictionary<string,object>>(File.ReadAllText(path));
                 File.Delete(path);
                 string key=(string)info["project"];
-                if(!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{12}$")||!File.Exists(Path.Combine(data,"Projects",key,"meta.json")))continue;
+                if(!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{12}$"))continue;
+                if(changingProjects.Contains(key))continue;
                 if(!windows.ContainsKey(key))windows[key]=new Desktop(key);
                 windows[key].ReceiveLocation(info);handled=true;
             }catch(Exception e){MessageBox.Show(e.Message);}
@@ -554,6 +557,17 @@ partial class Desktop : Form {
         if(WindowState==FormWindowState.Minimized) WindowState=FormWindowState.Normal;
         Show(); Activate(); BringToFront();
     }
+    void RestoreBoundsFile(){
+        if(!File.Exists(BoundsFile))return;
+        try{
+            var b=Array.ConvertAll(File.ReadAllLines(BoundsFile),int.Parse);
+            var rect=new Rectangle(b[0],b[1],b[2],b[3]);
+            if(Screen.FromRectangle(rect).WorkingArea.IntersectsWith(rect)){
+                StartPosition=FormStartPosition.Manual; Bounds=rect;
+                if(b[4]==1) WindowState=FormWindowState.Maximized;
+            }
+        }catch{}
+    }
     Desktop(string key){
         id=key;
         if(updateReady!=null)Enabled=false;
@@ -563,17 +577,7 @@ partial class Desktop : Form {
         StartPosition=FormStartPosition.CenterScreen;
         MinimumSize=new Size(880,590);
         Size=id==null?new Size(1120,740):new Size(1480,940);
-        var boundsFile=Path.Combine(Folder,"bounds.txt");
-        if(File.Exists(boundsFile)){
-            try{
-                var b=Array.ConvertAll(File.ReadAllLines(boundsFile),int.Parse);
-                var rect=new Rectangle(b[0],b[1],b[2],b[3]);
-                if(Screen.FromRectangle(rect).WorkingArea.IntersectsWith(rect)){
-                    StartPosition=FormStartPosition.Manual; Bounds=rect;
-                    if(b[4]==1) WindowState=FormWindowState.Maximized;
-                }
-            }catch{}
-        }
+        if(id==null)RestoreBoundsFile();
         Color initSurface=SurfaceColor();
         BackColor=initSurface;
         try{view.DefaultBackgroundColor=initSurface;}catch{}
@@ -607,7 +611,7 @@ partial class Desktop : Form {
             ready = false;
             try{
                 Rectangle r=WindowState==FormWindowState.Normal?Bounds:RestoreBounds;
-                File.WriteAllLines(boundsFile,new[]{r.X.ToString(),r.Y.ToString(),r.Width.ToString(),r.Height.ToString(),WindowState==FormWindowState.Maximized?"1":"0"});
+                if(id==null||paper!=null)File.WriteAllLines(BoundsFile,new[]{r.X.ToString(),r.Y.ToString(),r.Width.ToString(),r.Height.ToString(),WindowState==FormWindowState.Maximized?"1":"0"});
             }catch{}
             var srv = server; server = null;
             if(srv!=null){try{srv.StandardInput.Close();}catch{}try{srv.Dispose();}catch{}}
@@ -701,6 +705,7 @@ partial class Desktop : Form {
         }else{
             var config=json.Deserialize<Dictionary<string,string>>(await Run(new{action="open",id=id},true));
             paper=config["root"];
+            RestoreBoundsFile();
             origin="https://project-"+id+".invalid/index.html";
             core.SetVirtualHostNameToFolderMapping("project-"+id+".invalid",Path.Combine(app,"web"),CoreWebView2HostResourceAccessKind.Deny);
             Text=config["name"]+"  ·  TeX Annotator";
@@ -720,7 +725,7 @@ partial class Desktop : Form {
         catch(Exception e){if(!shuttingDown && !IsDisposed)Error(e);}
     }
     void Open(string key){
-        if(installing || shuttingDown)return;
+        if(installing || shuttingDown || changingProjects.Contains(key))return;
         if(!System.Text.RegularExpressions.Regex.IsMatch(key,"^[a-f0-9]{12}$"))return;
         if(!windows.ContainsKey(key))windows[key]=new Desktop(key);
         windows[key].RaiseWindow();
@@ -788,7 +793,7 @@ partial class Desktop : Form {
             if(id!=null){
                 string msg=rawStr ?? e.TryGetWebMessageAsString();
                 if(msg.StartsWith("{")){await Forward(msg);return;}
-                if(msg.StartsWith("reader:")){OpenPdf(msg.Substring(7));return;}
+                if(msg.StartsWith("reader:")){await Run(new{action="pdfLocator",id=id});OpenPdf(msg.Substring(7));return;}
                 if(msg.StartsWith("theme:")){await SetTheme(msg.Substring(6));return;}
                 if(msg=="home")ShowLibrary();
                 if(msg=="folder")Process.Start("explorer.exe","\""+paper+"\"");
@@ -813,21 +818,37 @@ partial class Desktop : Form {
                     view.CoreWebView2.PostWebMessageAsJson(json.Serialize(new{file=selected,name=Path.GetFileNameWithoutExtension(selected).ToLower()=="main"?Path.GetFileName(Path.GetDirectoryName(selected)):Path.GetFileNameWithoutExtension(selected)}));
                 }
             }else if(action=="open")Open(req["id"]);
-            else if(action=="create"||action=="rename"||action=="pin"||action=="archive"){
+            else if(action=="trash" || action=="restoreTrash" || action=="purge" ||
+                    action=="rename" || action=="pin" || action=="archive"){
+                string key=req["id"];
+                bool removing=action=="trash" || action=="restoreTrash" || action=="purge";
+                if(removing && windows.ContainsKey(key))throw new Exception("请先关闭该项目窗口，再进行删除或还原。");
+                if(!changingProjects.Add(key))throw new Exception("项目操作进行中，请稍后再试。");
+                try {
+                    await Run(req);
+                    if(IsDisposed)return;
+                    if(action=="rename" && windows.ContainsKey(key))windows[key].Text=req["name"].Trim()+"  ·  TeX Annotator";
+                    if(action=="rename")await view.ExecuteScriptAsync("finish()");
+                    if(removing)await view.ExecuteScriptAsync("archiveFinished()");
+                } finally {
+                    changingProjects.Remove(key);
+                    if(!IsDisposed)RefreshLibrary();
+                }
+            }
+            else if(action=="create"){
                 req.Remove("source");
-                if(action=="create" && req["kind"]=="import"){
+                if(req["kind"]=="import"){
                     if(selected==null)throw new Exception("请先选择主文件");
                     req["source"]=selected;
                 }
                 var row=json.Deserialize<Dictionary<string,object>>(await Run(req));
                 if(IsDisposed)return;
                 string key=(string)row["id"];
-                if(action=="create")Open(key);
-                if(action=="rename" && windows.ContainsKey(key))windows[key].Text=row["name"]+"  ·  TeX Annotator";
+                Open(key);
                 await view.ExecuteScriptAsync("finish()");
                 RefreshLibrary();
             }
-        }catch(Exception ex){if(!shuttingDown && !IsDisposed){Error(ex);if(id==null && view!=null && view.CoreWebView2!=null){try{var reset=view.ExecuteScriptAsync("unlock()");}catch{}}}}
+        }catch(Exception ex){if(!shuttingDown && !IsDisposed){Error(ex);if(id==null && view!=null && view.CoreWebView2!=null){try{var reset=view.ExecuteScriptAsync("unlock();archiveFinished()");}catch{}}}}
     }
     async Task Smoke(){
         await Task.Delay(1400);

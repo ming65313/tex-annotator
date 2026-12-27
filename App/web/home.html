@@ -26,6 +26,7 @@
     <nav aria-label="项目筛选">
       <button class="active" data-filter="all">全部项目</button>
       <button data-filter="archive">已归档</button>
+      <button data-filter="trash">回收站<span id="trash-count" hidden></span></button>
     </nav>
 
     <div class="sidebar-dock">
@@ -120,6 +121,16 @@
         <button class="primary" type="submit">创建项目</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="archive-confirm" aria-labelledby="archive-title" aria-describedby="archive-detail">
+    <h2 id="archive-title"></h2>
+    <p id="archive-name"></p>
+    <article id="archive-detail"></article>
+    <div class="actions">
+      <button id="archive-cancel" autofocus>取消</button>
+      <button id="archive-accept"></button>
+    </div>
   </dialog>
 
   <script src="templates.js"></script>
